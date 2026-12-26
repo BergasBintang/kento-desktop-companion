@@ -531,7 +531,7 @@ float Island::WantedHeight() const
     if (Noticing()) return NoticeHeight;
     if (editing) return OpenHeight;
     if (tab == Tab::Football || tab == Tab::Widgets) return 218.0f;
-    if (tab == Tab::Settings) return std::min(OpenHeight, 186.0f + (PageCount - 1) / PagesPerRow * 80);
+    if (tab == Tab::Settings) return std::min(OpenHeight, 168.0f + (PageCount - 1) / PagesPerRow * 78);
     return tab == Tab::Alerts ? OpenHeight : tab == Tab::Power ? 238.0f : tab == Tab::Sites || tab == Tab::Folders || tab == Tab::Updates ? 204.0f : 186.0f;
 }
 

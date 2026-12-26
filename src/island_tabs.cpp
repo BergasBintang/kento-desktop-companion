@@ -74,8 +74,9 @@ int Island::TabAt(POINT at) const
 
 Rect Island::PageSlot(int i) const
 {
-    float width = Inner / PagesPerRow;
-    return Box(i % PagesPerRow * width, 88.0f + i / PagesPerRow * 80, width - 4, 74);
+    const float gap = 8;
+    float width = (Inner - gap * (PagesPerRow - 1)) / PagesPerRow;
+    return Box(i % PagesPerRow * (width + gap), 84.0f + i / PagesPerRow * 78, width, 70);
 }
 
 Rect Island::EditButton() const { return Box(Inner - 44, 172, 44, 20); }
@@ -250,9 +251,9 @@ void Island::DrawSettings(Graphics& g, int alpha)
         Draw::SquirclePath(path, (float)slot.X, (float)slot.Y, (float)slot.Width, (float)slot.Height, 14 * u);
         SolidBrush brush(Fade(Palette::Cream, alpha / 14));
         g.FillPath(&brush, &path);
-        Draw::Icon(g, Segment{ look.icon }, slot.X + slot.Width / 2.0f - 9 * u, slot.Y + 28 * u, u * 1.2f,
+        Draw::Icon(g, Segment{ look.icon }, slot.X + slot.Width / 2.0f - 9 * u, slot.Y + 26 * u, u * 1.2f,
                    Fade(Palette::Cream, alpha));
-        Text(g, look.name, 10, false, RectF((float)slot.X, slot.Y + 48 * u, (float)slot.Width, 18 * u),
+        Text(g, look.name, 11, false, RectF((float)slot.X, slot.Y + 44 * u, (float)slot.Width, 18 * u),
              (int)(alpha * 0.8f), StringAlignmentCenter);
     }
 }

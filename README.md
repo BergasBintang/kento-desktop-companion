@@ -19,6 +19,10 @@
   <img src="https://img.shields.io/badge/UI-Win32%20%2B%20GDI%2B-555555" alt="Win32 and GDI+">
 </p>
 
+<p align="center">
+  <img src="docs/overview.png" alt="Kento's bar across the top of the screen, the island open on its settings, and the desktop widget">
+</p>
+
 ---
 
 ## Contents
@@ -104,6 +108,11 @@ Add hooks to `%USERPROFILE%\.claude\settings.json` for `Notification`, `Stop`, `
 
 ## The island
 
+<p align="center">
+  <img src="docs/football.png" width="360" alt="The island's Football tab">
+  <img src="docs/faces.png" width="360" alt="The five faces to choose from">
+</p>
+
 The row has a tab for each thing you check (Sites, Claude, Shelf, Music, Football) and a gear for the settings (Face, Power, Alerts, Folders, Widgets). Click a tile on the gear page to open it; click its name in the row to go back. If the tabs no longer fit, scroll the row with the wheel or touchpad.
 
 - **Sites:** checked once a minute; two misses count as down. Edit `%LOCALAPPDATA%\Kento\sites.txt` (or press **Edit list** in the island: Tab moves, Ctrl+Backspace clears a field, Enter saves, Esc cancels): name, space, address, up to four. Saving applies it at once.
@@ -139,6 +148,10 @@ Island text with emoji or other scripts (in notifications, names and so on) is s
 
 ## Desktop widget
 
+<p align="center">
+  <img src="docs/widget.png" width="360" alt="The desktop widget showing a league table">
+</p>
+
 One widget on the Desktop holding a stack, like an iPhone's. Choose what is in it on the island (gear > **Widgets**); with nothing chosen there is no widget.
 
 - It takes whole cells of the Desktop's icon grid, like a folder does. Icons in the way are moved to the nearest free cells, and go back when the widget leaves or is switched off. **Auto arrange icons** must be off.
@@ -148,6 +161,10 @@ One widget on the Desktop holding a stack, like an iPhone's. Choose what is in i
 - **Internet speed:** download and upload on the real network cards. **Today** counts only while Kento runs and this page is chosen.
 
 ## Folders
+
+<p align="center">
+  <img src="docs/folder.png" width="360" alt="An open Kento folder holding six apps">
+</p>
 
 Phone-style folders on the Desktop. What you put in a folder **moves** into it, so there is never a second copy. Kento has to be running for them to open.
 

@@ -39,7 +39,7 @@ private:
     static const int Gear = (int)Tab::Settings;
     static const int StripCount = Gear + 1;
     static const int PageCount = (int)Tab::Updates - Gear;
-    static const int PagesPerRow = 6;
+    static const int PagesPerRow = 3;
     static const int AlertRows = 5;
     enum class Mood { Calm, Happy, Worried, Busy, Sleepy, Alert, Love, Surprised, Dizzy, Sad, Vibing, Yawning };
 

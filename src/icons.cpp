@@ -173,6 +173,12 @@ void Draw::Icon(Graphics& g, const Segment& s, float x, float middle, float scal
         Line(g, pen, 8, 11, 2.5f, 9);
         break;
     }
+    case L'\uE895': // updates: an arrow down into a tray
+        g.DrawLine(&pen, 12.0f, 3.0f, 12.0f, 14.0f);
+        g.DrawLine(&pen, 7.0f, 9.5f, 12.0f, 14.5f);
+        g.DrawLine(&pen, 17.0f, 9.5f, 12.0f, 14.5f);
+        g.DrawLine(&pen, 4.0f, 20.0f, 20.0f, 20.0f);
+        break;
     case L'\uE80A': // widgets: tiles
         Rounded(g, pen, 3, 3, 8, 8, 2);
         Rounded(g, pen, 13, 3, 8, 8, 2);
