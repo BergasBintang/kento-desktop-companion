@@ -35,11 +35,11 @@ private:
 
     // The row holds the tabs up to Settings, the gear; the ones after it are pages behind the gear.
     // A new thing to check goes before Settings, a new settings page at the end.
-    enum class Tab { Sites, Claude, Shelf, Music, Football, Settings, Face, Power, Alerts, Folders, Widgets };
+    enum class Tab { Sites, Claude, Shelf, Music, Football, Settings, Face, Power, Alerts, Folders, Widgets, Updates };
     static const int Gear = (int)Tab::Settings;
     static const int StripCount = Gear + 1;
-    static const int PageCount = (int)Tab::Widgets - Gear;
-    static const int PagesPerRow = 5;
+    static const int PageCount = (int)Tab::Updates - Gear;
+    static const int PagesPerRow = 6;
     static const int AlertRows = 5;
     enum class Mood { Calm, Happy, Worried, Busy, Sleepy, Alert, Love, Surprised, Dizzy, Sad, Vibing, Yawning };
 
@@ -177,6 +177,12 @@ private:
     Rect WidgetChoice(int kind) const;
     void DrawWidgets(Graphics& g, int alpha);
     void ClickWidgets(POINT at);
+
+    // island_update.cpp
+    Rect UpdateButton(bool second) const;
+    Rect AutomaticButton() const;
+    void DrawUpdates(Graphics& g, int alpha);
+    void ClickUpdates(POINT at);
 
     // island_tabs.cpp: drawing
     void DrawOpen(Graphics& g, const RectF& shape, int alpha);

@@ -2,6 +2,7 @@
 #include "widgets.h"
 #include "island.h"
 #include "startup.h"
+#include "update.h"
 #include <ole2.h>
 #include <cmath>
 
@@ -295,6 +296,17 @@ namespace {
         }
     };
 
+    // Files an update set aside, which could not be deleted while they were in use.
+    void RemoveReplaced()
+    {
+        std::wstring root = ProgramPath();
+        root = root.substr(0, root.find_last_of(L'\\'));
+        root = root.substr(0, root.find_last_of(L'\\'));
+        for (const wchar_t* name : { L"bin\\Kento.exe", L"bin\\KentoHelper.exe", L"helper\\install.ps1", L"helper\\uninstall.ps1",
+                                     L"README.md", L"LICENSE", L"THIRD-PARTY-NOTICES.txt", L"fonts\\OFL.txt" })
+            DeleteFileW((root + L"\\" + name + L".old").c_str());
+    }
+
     // True only for the "run as administrator" half of a split account, so this cannot loop
     // on machines where everything is elevated.
     bool RunningElevated()
@@ -315,6 +327,17 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR arguments, int)
     std::wstring data = DataFolder();
     MoveFileW((data.substr(0, data.find_last_of(L'\\')) + L"\\TopBar").c_str(), data.c_str());
 
+    // Started by the previous version after an update: let it leave first.
+    bool updated = wcsncmp(arguments, L"--updated ", 10) == 0;
+    if (updated)
+    {
+        HANDLE old = OpenProcess(SYNCHRONIZE, FALSE, wcstoul(arguments + 10, nullptr, 10));
+        if (old)
+        {
+            WaitForSingleObject(old, 30000);
+            CloseHandle(old);
+        }
+    }
     if (wcsncmp(arguments, L"--claude", 8) == 0)
     {
         // Run by a Claude Code hook: leave a note and leave. Never get in Claude's way.
@@ -356,6 +379,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR arguments, int)
     bar->Create();
     Folders::Start();
     Widgets::Start();
+    RemoveReplaced();
+    Update::Start();
+    if (updated && wcsstr(arguments, L" helper"))
+        MessageBoxW(nullptr, L"The popup helper changed in this version. Run helper\\install.ps1 again to update it.", AppName,
+                    MB_OK | MB_ICONINFORMATION);
 
     MSG message;
     while (GetMessageW(&message, nullptr, 0, 0) > 0)

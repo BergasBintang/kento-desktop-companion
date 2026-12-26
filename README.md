@@ -25,6 +25,7 @@
 
 - [Features](#features)
 - [Download](#download)
+- [Updates](#updates)
 - [Getting started](#getting-started)
 - [The island](#the-island)
 - [Desktop widget](#desktop-widget)
@@ -46,6 +47,7 @@
 | **Desktop widget** | A stack of sticky note, league table, results and internet speed |
 | **Folders** | Phone-style folders that really hold what you put in them |
 | **Alerts** | App and website notifications on the island |
+| **Updates** | Says when a new release is out, and installs it when you say so |
 
 Built with plain C++, Win32 and GDI+. No frameworks to install.
 
@@ -54,6 +56,12 @@ Built with plain C++, Win32 and GDI+. No frameworks to install.
 Get the zip from the [releases page](https://github.com/BergasBintang/kento-desktop-companion/releases), unpack it to a folder you will keep, and run `bin\Kento.exe`. Its SHA-256 checksum is attached next to it.
 
 The programs are **not code-signed**, so Windows SmartScreen may block the first run. If you trust the download, choose **More info > Run anyway**, or build it yourself as below.
+
+## Updates
+
+Kento asks GitHub for a newer release shortly after it starts, then once a day. When there is one, the island says so and the gear gets a dot. Nothing is installed until you choose **Update and restart**; **Later** leaves it for now.
+
+The **Updates** tile behind the gear has **Check now** and a switch for the automatic check. A release is only installed when it is signed with Kento's own key and the download matches it. Kento must be in the `bin` folder it was unpacked to.
 
 ## Getting started
 
@@ -204,6 +212,7 @@ Kento has no telemetry. It keeps its settings in `%LOCALAPPDATA%\Kento`.
 
 It goes online only to:
 
+- look for a new release of Kento (can be turned off on the Updates page)
 - check the sites you list, once a minute
 - fetch football scores from `site.api.espn.com`, once you have chosen a club
 
@@ -217,6 +226,7 @@ C++, Win32 and GDI+, in `src\`:
 - `island.cpp` the island window and input, `island_face.cpp` outline and eyes, `island_tabs.cpp` the tabs, `island_levels.cpp` and `levels.cpp` volume and brightness.
 - `folders.cpp` the folders' files, icons, settings and registration; `folder_popup.cpp` the open folder; `folder_mouse.cpp` clicks and drags on the Desktop; `folder_drop.cpp` what can be dropped on a folder.
 - `alerts.cpp` notifications.
+- `update.cpp` looking for and installing releases; `island_update.cpp` its page; `version.h` the version number.
 - `widgets.cpp` the desktop widget's window and pages; `space.cpp` its room on the icon grid.
 - `island_football.cpp` and `football.cpp` the club; `island_music.cpp` the Music tab, `media.cpp` what is playing.
 - `claude.cpp`, `sites.cpp` (with `watch.h`) Claude Code notes, site checks and drop shelf; `editor.cpp` the site list editor.

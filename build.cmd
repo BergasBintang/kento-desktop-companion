@@ -13,5 +13,5 @@ cl /nologo /std:c++17 /utf-8 /EHsc /W3 /O1 /GL /MT /MP /DUNICODE /D_UNICODE /Foo
    src\*.cpp obj\resources.res ^
    /link /SUBSYSTEM:WINDOWS /LTCG ^
    user32.lib gdi32.lib gdiplus.lib shell32.lib ole32.lib shlwapi.lib advapi32.lib ^
-   wlanapi.lib iphlpapi.lib winhttp.lib powrprof.lib taskschd.lib oleaut32.lib winsqlite3.lib d2d1.lib dwrite.lib windowscodecs.lib windowsapp.lib
+   wlanapi.lib iphlpapi.lib winhttp.lib powrprof.lib taskschd.lib oleaut32.lib winsqlite3.lib d2d1.lib dwrite.lib windowscodecs.lib windowsapp.lib bcrypt.lib
 cl /nologo /std:c++17 /utf-8 /W3 /O1 /MT /DUNICODE /D_UNICODE /Foobj\ /Febin\KentoHelper.exe helper\popup-helper.cpp /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib

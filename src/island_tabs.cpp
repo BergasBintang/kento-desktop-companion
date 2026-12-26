@@ -1,6 +1,7 @@
 // The open island: the row of tabs and what each one shows.
 #include "island.h"
 #include "widgets.h"
+#include "update.h"
 #include <cmath>
 #include <shlwapi.h>
 
@@ -15,6 +16,7 @@ namespace {
         { L"Alerts", L'\uEA8F', 40 },
         { L"Folders", L'\uE8B7', 44 },
         { L"Widgets", L'\uE80A', 48 },
+        { L"Updates", L'\uE895', 48 },
     };
 }
 
@@ -177,6 +179,7 @@ void Island::DrawOpen(Graphics& g, const RectF& shape, int alpha)
         case Tab::Alerts: DrawAlerts(g, alpha); break;
         case Tab::Folders: DrawFolders(g, alpha); break;
         case Tab::Widgets: DrawWidgets(g, alpha); break;
+        case Tab::Updates: DrawUpdates(g, alpha); break;
         }
     }
     g.ResetClip();
@@ -185,7 +188,7 @@ void Island::DrawOpen(Graphics& g, const RectF& shape, int alpha)
 void Island::DrawNotice(Graphics& g, int alpha)
 {
     float u = scale, left = PanelLeft(), width = Inner * u;
-    const Color dot = notice.kind == L"down" ? Palette::Alarm : notice.kind == L"waiting" ? Palette::Amber : Palette::Good;
+    const Color dot = notice.kind == L"down" ? Palette::Alarm : notice.kind == L"waiting" || notice.kind == L"update" ? Palette::Amber : Palette::Good;
     Dot(g, left + 6 * u, 62 * u, dot, alpha);
     Text(g, notice.title, 15, true, RectF(left + 22 * u, 40 * u, width - 22 * u, 22 * u), alpha, StringAlignmentNear);
     Text(g, notice.message, 12, false, RectF(left + 22 * u, 62 * u, width - 22 * u, 22 * u),
@@ -229,7 +232,9 @@ void Island::DrawTab(Graphics& g, int i, int alpha)
     bool waiting = false;
     for (const ClaudeSession& s : sessions) waiting |= s.state == L"waiting";
     bool sites = i == (int)Tab::Sites && pulse.AnyDown(), claude = i == (int)Tab::Claude && waiting;
-    if (sites || claude)
+    Update::State update = Update::Now();
+    bool offered = i == Gear && !page && update.phase == Update::Phase::Available && !update.later;
+    if (sites || claude || offered)
         Dot(g, button.GetRight() - 7 * u, button.Y + 7 * u, sites ? Palette::Alarm : Palette::Amber, alpha);
 }
 

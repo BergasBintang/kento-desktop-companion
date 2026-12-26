@@ -1,11 +1,12 @@
+#include "version.h"
 101 RCDATA "Nunito-Medium.ttf"
 102 RCDATA "Nunito-Bold.ttf"
 1 ICON "kento.ico"
 
-// Shown in the program's file properties. Change it for every release (see the release steps).
+// Shown in the program's file properties. The number comes from version.h.
 1 VERSIONINFO
-FILEVERSION 0,1,0,0
-PRODUCTVERSION 0,1,0,0
+FILEVERSION KENTO_MAJOR,KENTO_MINOR,KENTO_PATCH,0
+PRODUCTVERSION KENTO_MAJOR,KENTO_MINOR,KENTO_PATCH,0
 BEGIN
     BLOCK "StringFileInfo"
     BEGIN
@@ -13,8 +14,8 @@ BEGIN
         BEGIN
             VALUE "FileDescription", "Kento, your desktop companion"
             VALUE "ProductName", "Kento"
-            VALUE "FileVersion", "0.1.0"
-            VALUE "ProductVersion", "0.1.0"
+            VALUE "FileVersion", KENTO_VERSION
+            VALUE "ProductVersion", KENTO_VERSION
             VALUE "OriginalFilename", "Kento.exe"
             VALUE "LegalCopyright", "MIT License"
         END

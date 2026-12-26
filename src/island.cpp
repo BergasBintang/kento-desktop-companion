@@ -2,6 +2,7 @@
 #include "island.h"
 #include "football.h"
 #include "media.h"
+#include "update.h"
 #include <shlobj.h>
 #include <shlguid.h>
 
@@ -298,6 +299,9 @@ void Island::MouseDown(POINT at)
     case Tab::Widgets:
         ClickWidgets(at);
         break;
+    case Tab::Updates:
+        ClickUpdates(at);
+        break;
     default:
         break;
     }
@@ -472,6 +476,10 @@ void Island::Listen()
     Media::Watch(listening);
     if (listening) Render();
     if (tab == Tab::Football && progress > 0) Render();
+    if (tab == Tab::Updates && progress > 0) Render(); // the download moves on
+    std::wstring newer;
+    if (Update::TakeNews(newer) && progress == 0) Announce({ L"update", L"Kento " + newer + L" is ready", L"Open to update, or choose Later" });
+    if (Update::RestartReady()) PostMessageW(FindWindowW(L"Kento.Bar", nullptr), WM_CLOSE, 0, 0);
     News goal;
     if (Football::TakeNews(goal))
     {
@@ -499,12 +507,13 @@ void Island::Announce(const News& news)
     levelUntil = 0;
     if (news.kind != L"app")
     {
-        tab = news.kind == L"up" || news.kind == L"down" ? Tab::Sites
+        tab = news.kind == L"update" ? Tab::Updates
+            : news.kind == L"up" || news.kind == L"down" ? Tab::Sites
             : news.kind == L"goal" || news.kind == L"conceded" ? Tab::Football : Tab::Claude;
         competition = -1;
         follow = true;
     }
-    int lasts = news.kind == L"app" ? alerts.Seconds() * 1000 : news.kind == L"waiting" || news.kind == L"down" || news.kind == L"goal" || news.kind == L"conceded" ? 8000 : 5000;
+    int lasts = news.kind == L"app" ? alerts.Seconds() * 1000 : news.kind == L"waiting" || news.kind == L"down" || news.kind == L"update" || news.kind == L"goal" || news.kind == L"conceded" ? 8000 : 5000;
     noticeUntil = GetTickCount64() + lasts;
     Wake();
 }
@@ -523,7 +532,7 @@ float Island::WantedHeight() const
     if (editing) return OpenHeight;
     if (tab == Tab::Football || tab == Tab::Widgets) return 218.0f;
     if (tab == Tab::Settings) return std::min(OpenHeight, 186.0f + (PageCount - 1) / PagesPerRow * 80);
-    return tab == Tab::Alerts ? OpenHeight : tab == Tab::Power ? 238.0f : tab == Tab::Sites || tab == Tab::Folders ? 204.0f : 186.0f;
+    return tab == Tab::Alerts ? OpenHeight : tab == Tab::Power ? 238.0f : tab == Tab::Sites || tab == Tab::Folders || tab == Tab::Updates ? 204.0f : 186.0f;
 }
 
 // Moves each name a step towards shown or hidden. True while something still moves.

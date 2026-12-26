@@ -6,3 +6,7 @@ obj/
 # Release notes to self, and the files being released
 RELEASING.md
 dist/
+*.old
+
+# The release script and its notes stay on this computer
+release/
