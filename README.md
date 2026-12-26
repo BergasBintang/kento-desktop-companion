@@ -4,12 +4,16 @@
 
 <h1 align="center">Kento</h1>
 
+<p align="center"><b>Your desktop companion.</b></p>
+
 <p align="center">
   A small native status bar for Windows, with a face that watches your pointer,<br>
   an island that opens from it, phone-style Desktop folders and a scrollable widget.
 </p>
 
 <p align="center">
+  <a href="https://github.com/BergasBintang/kento-desktop-companion/releases"><img src="https://img.shields.io/github/v/release/BergasBintang/kento-desktop-companion?include_prereleases" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/C%2B%2B-17-00599C" alt="C++17">
   <img src="https://img.shields.io/badge/UI-Win32%20%2B%20GDI%2B-555555" alt="Win32 and GDI+">
@@ -20,6 +24,7 @@
 ## Contents
 
 - [Features](#features)
+- [Download](#download)
 - [Getting started](#getting-started)
 - [The island](#the-island)
 - [Desktop widget](#desktop-widget)
@@ -29,6 +34,7 @@
 - [Privacy](#privacy)
 - [Project layout](#project-layout)
 - [Credits](#credits)
+- [License](#license)
 
 ## Features
 
@@ -42,6 +48,12 @@
 | **Alerts** | App and website notifications on the island |
 
 Built with plain C++, Win32 and GDI+. No frameworks to install.
+
+## Download
+
+Get the zip from the [releases page](https://github.com/BergasBintang/kento-desktop-companion/releases), unpack it to a folder you will keep, and run `bin\Kento.exe`. Its SHA-256 checksum is attached next to it.
+
+The programs are **not code-signed**, so Windows SmartScreen may block the first run. If you trust the download, choose **More info > Run anyway**, or build it yourself as below.
 
 ## Getting started
 
@@ -220,3 +232,7 @@ C++, Win32 and GDI+, in `src\`:
 - ESPN endpoint notes: [Public-ESPN-API](https://github.com/ethanwheatthin/Public-ESPN-API). The feed is not officially supported, and reaching it without an account does not grant permission to use it: check ESPN's terms
 
 Third-party licences are in [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt).
+
+## License
+
+Kento is released under the [MIT License](LICENSE). Bundled and borrowed work keeps its own licence: see [Credits](#credits).

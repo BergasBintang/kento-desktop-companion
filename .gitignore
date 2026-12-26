@@ -2,3 +2,7 @@
 bin/
 obj/
 *.exe
+
+# Release notes to self, and the files being released
+RELEASING.md
+dist/
