@@ -2,5 +2,5 @@
 #pragma once
 #define KENTO_MAJOR 0
 #define KENTO_MINOR 2
-#define KENTO_PATCH 0
-#define KENTO_VERSION "0.2.0"
+#define KENTO_PATCH 1
+#define KENTO_VERSION "0.2.1"
