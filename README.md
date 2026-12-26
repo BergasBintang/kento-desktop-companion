@@ -1,0 +1,222 @@
+<p align="center">
+  <img src="src/kento.ico" width="96" alt="Kento's cat face">
+</p>
+
+<h1 align="center">Kento</h1>
+
+<p align="center">
+  A small native status bar for Windows, with a face that watches your pointer,<br>
+  an island that opens from it, phone-style Desktop folders and a scrollable widget.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/C%2B%2B-17-00599C" alt="C++17">
+  <img src="https://img.shields.io/badge/UI-Win32%20%2B%20GDI%2B-555555" alt="Win32 and GDI+">
+</p>
+
+---
+
+## Contents
+
+- [Features](#features)
+- [Getting started](#getting-started)
+- [The island](#the-island)
+- [Desktop widget](#desktop-widget)
+- [Folders](#folders)
+- [Alerts](#alerts)
+- [Popup helper](#popup-helper-asus-laptops)
+- [Privacy](#privacy)
+- [Project layout](#project-layout)
+- [Credits](#credits)
+
+## Features
+
+| | |
+|---|---|
+| **Top bar** | Date, time, network name, RAM, CPU and battery |
+| **Face** | Eyes that follow the pointer and change with what the PC is doing. Five faces |
+| **Island** | Site checks, Claude Code status, music controls, football scores, a file shelf and settings |
+| **Desktop widget** | A stack of sticky note, league table, results and internet speed |
+| **Folders** | Phone-style folders that really hold what you put in them |
+| **Alerts** | App and website notifications on the island |
+
+Built with plain C++, Win32 and GDI+. No frameworks to install.
+
+## Getting started
+
+### Requirements
+
+- Windows 10 or 11 (developed on Windows 11)
+- [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) with the C++ workload and a Windows SDK
+
+### Build
+
+```bat
+build.cmd
+```
+
+The tools are found automatically; otherwise set `VSTOOLS` to their folder. Exit Kento before rebuilding.
+
+### Run
+
+```bat
+bin\Kento.exe
+```
+
+The bar docks to the top of the primary screen. The date and time are on the left, the readings on the right (a bolt on the battery means plugged in), and hovering the face in the middle opens the island.
+
+Right-click the tray icon for **Start with Windows**, **Face** and **Exit**. Startup is a sign-in task named `Kento (user)`, which starts sooner than a registry `Run` entry. The task and the folder file type are registered again at every launch, so **after renaming or moving the project folder, run `bin\Kento.exe` once**, and update the Claude Code hook paths below.
+
+### Claude Code status (optional)
+
+Add hooks to `%USERPROFILE%\.claude\settings.json` for `Notification`, `Stop`, `UserPromptSubmit` and `SessionEnd`, each running Kento by its full path:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "\"C:/path/to/Kento/bin/Kento.exe\" --claude" } ] }
+    ]
+  }
+}
+```
+
+## The island
+
+The row has a tab for each thing you check (Sites, Claude, Shelf, Music, Football) and a gear for the settings (Face, Power, Alerts, Folders, Widgets). Click a tile on the gear page to open it; click its name in the row to go back. If the tabs no longer fit, scroll the row with the wheel or touchpad.
+
+- **Sites:** checked once a minute; two misses count as down. Edit `%LOCALAPPDATA%\Kento\sites.txt` (or press **Edit list** in the island: Tab moves, Ctrl+Backspace clears a field, Enter saves, Esc cancels): name, space, address, up to four. Saving applies it at once.
+- **Claude:** what each Claude Code session is doing. Needs the [hooks above](#claude-code-status-optional).
+- **Music:** whatever Windows' media controls report, with its picture, previous, play/pause and next. Asked for only while the tab is open.
+- **Football:** one club's matches in its league and in every cup it is in this season (a button for each): the live or next match and both sides' scorers. It opens on whichever plays next. The table and the results are on the desktop widget. **Change** picks another club from eight leagues. With **Goal alerts** on, the island opens when a goal goes in. From ESPN's public feed, which needs no account but is not officially supported; asked every 15 minutes, and every 30 seconds around a match; which cups, every 6 hours. Endpoint notes: [Public-ESPN-API](https://github.com/ethanwheatthin/Public-ESPN-API). Saved in `%LOCALAPPDATA%\Kento\football.txt`.
+- **Shelf:** drag up to four files onto the eyes; drag them out to copy, or press the cross to remove. Originals are never moved.
+- **Face:** pick the face.
+- **Power:** lid, power button, screen-off and sleep times, separately for battery and charger. It changes the current Windows power plan.
+- **Alerts:** see below.
+- **Folders:** animation, icon grid and corners, plus **New folder**. See below.
+- **Volume, microphone, brightness and keyboard backlight (ASUS):** the keys show a level in the island, and the Windows and ASUS popups are hidden while it does.
+
+### The face
+
+| Expression | When |
+|---|---|
+| Hearts | You stroke it: move the pointer left and right over it a few times |
+| Round eyes and mouth | A file is dragged onto it |
+| Happy | You plug in, Claude finishes, or a file lands on the shelf |
+| Wide awake | Claude needs you |
+| Crossed eyes | Battery at 10% or less |
+| Frown | No internet |
+| Worried | A site is down, RAM 90% or more, or battery 20% or less |
+| Narrowed | CPU at 80% or more |
+| Swaying | Music is playing |
+| Yawn | Now and then between midnight and 5 |
+| Asleep | 2 minutes without input |
+
+A small crossed mouth means the microphone is off.
+
+Island text with emoji or other scripts (in notifications, names and so on) is shown in colour with Windows' own fonts.
+
+## Desktop widget
+
+One widget on the Desktop holding a stack, like an iPhone's. Choose what is in it on the island (gear > **Widgets**); with nothing chosen there is no widget.
+
+- It takes whole cells of the Desktop's icon grid, like a folder does. Icons in the way are moved to the nearest free cells, and go back when the widget leaves or is switched off. **Auto arrange icons** must be off.
+- **Scroll** over it to move through the stack. **Drag** it to move it. Drag the bottom-right corner to resize it (170 to 420 units).
+- **Sticky note:** click to type; click elsewhere or press Esc to finish. Saved in `%LOCALAPPDATA%\Kento\note.txt`.
+- **League table** and **Results:** the club chosen on the Football tab. Click a page to move to the next competition; Results starts with all of them together.
+- **Internet speed:** download and upload on the real network cards. **Today** counts only while Kento runs and this page is chosen.
+
+## Folders
+
+Phone-style folders on the Desktop. What you put in a folder **moves** into it, so there is never a second copy. Kento has to be running for them to open.
+
+| To | Do this |
+|---|---|
+| Make a folder | Right-click the Desktop > **New > Kento Folder**, or **New folder** on the island's Folders tab |
+| Open | Click it once. It opens over its icon |
+| Close | Click elsewhere, switch to another window, press Esc or the cross |
+| Add | Drag a shortcut, file or folder from the Desktop onto it. Hold it there and the folder springs open |
+| Start something | Click it, or right-click > **Open** |
+| Rearrange | Drag it to another spot inside the folder |
+| Take something out | Drag it to the Desktop, or right-click > **Move to Desktop** |
+| Rename | Click the name at the top (or F2), type, Enter. Esc cancels. Renaming the Desktop icon works too |
+| Rename something inside | Right-click > **Rename**, type under the icon, Enter. Esc cancels. It keeps its place |
+| Remove a folder | Delete it. Its contents come back to the Desktop |
+
+- Only things on the Desktop, or in another Kento folder, are accepted. A folder cannot go inside a folder.
+- The right-click menu inside a folder (Open, Rename, Move to Desktop) is Kento's own. The Desktop's menu is Windows'.
+- Renaming something inside renames the real file in `Kento Folders`. For a shortcut only the shortcut changes, not what it points to. Characters Windows does not allow in names are ignored.
+- A file renamed in File Explorer shows its new name the next time the folder opens, but moves to the end.
+- A name already taken gets a number; nothing is overwritten.
+- Moving a shortcut that all Windows accounts share asks for permission.
+- If **Kento Folder** is missing from the New menu, press **Add to right-click New** on the Folders tab (it asks for permission once). Signing out and in may be needed before it appears.
+- Moving a `.kfolder` file off the Desktop counts as removing it.
+
+### Where things are kept
+
+| What | Where |
+|---|---|
+| The folder itself (its name and icon) | `Name.kfolder` on the Desktop |
+| What is inside | `%USERPROFILE%\Kento Folders\<id>\` |
+| Order inside each folder | `%LOCALAPPDATA%\Kento\folders\<id>.order` |
+| Folder settings | `%LOCALAPPDATA%\Kento\folders.txt` |
+
+- **Do not delete `Kento Folders` by hand:** it holds the real shortcuts and files.
+- If the Desktop is synced by OneDrive, the `.kfolder` files sync but the contents do not, as they are outside it.
+- The file type is registered under `Software\Classes\.kfolder` and `Kento.Folder` (per user, and for the computer for the New menu).
+
+## Alerts
+
+Notifications from apps and browser websites can appear on the island. The list is alphabetical, grouped by first letter, and scrolls with the mouse wheel or touchpad. Every button shows the current setting.
+
+| Button | Meaning |
+|---|---|
+| **Shows** | `Title`: the notification's heading only. `Full`: its text too. Per app. |
+| **Island** | Whether it appears on the island. New apps start off; WhatsApp starts on. |
+| **Popup** | Windows' own bottom-right banner. One switch for a whole browser. |
+| **5 sec** | How long an alert stays: 3, 5 or 8 seconds. |
+
+- Apps are listed once Windows has had a notification from them; websites once one of theirs is stored. Apps with no name on record appear after their next notification.
+- Windows notifications for the app (or browser) must be on. The island stays hidden while something is full screen.
+- It reads the Windows notification store read-only (`alerts.cpp`). That layout is undocumented, so a Windows update could break it; the island then stays quiet.
+- Settings are in `%LOCALAPPDATA%\Kento\alerts.txt`.
+
+## Popup helper (ASUS laptops)
+
+Hiding the ASUS popups needs `helper\popup-helper.cpp`, a small administrator program. Build, then run `helper\install.ps1` as administrator; `helper\uninstall.ps1` removes it.
+
+## Privacy
+
+Kento has no telemetry. It keeps its settings in `%LOCALAPPDATA%\Kento`.
+
+It goes online only to:
+
+- check the sites you list, once a minute
+- fetch football scores from `site.api.espn.com`, once you have chosen a club
+
+On your PC it reads the Windows notification store (read-only, for alerts) and what Windows reports as playing. The music's picture is read only while the Music tab is open.
+
+## Project layout
+
+C++, Win32 and GDI+, in `src\`:
+
+- `bar.cpp` the bar, tray menu and launch; `startup.cpp` the sign-in task.
+- `island.cpp` the island window and input, `island_face.cpp` outline and eyes, `island_tabs.cpp` the tabs, `island_levels.cpp` and `levels.cpp` volume and brightness.
+- `folders.cpp` the folders' files, icons, settings and registration; `folder_popup.cpp` the open folder; `folder_mouse.cpp` clicks and drags on the Desktop; `folder_drop.cpp` what can be dropped on a folder.
+- `alerts.cpp` notifications.
+- `widgets.cpp` the desktop widget's window and pages; `space.cpp` its room on the icon grid.
+- `island_football.cpp` and `football.cpp` the club; `island_music.cpp` the Music tab, `media.cpp` what is playing.
+- `claude.cpp`, `sites.cpp` (with `watch.h`) Claude Code notes, site checks and drop shelf; `editor.cpp` the site list editor.
+- `system.cpp`, `power.cpp` readings and power settings.
+- `shapes.cpp`, `icons.cpp`, `faces.cpp`, `fonts.cpp` drawing; `richtext.cpp` emoji and other scripts (DirectWrite).
+- `kento.ico` the app icon (the cat face).
+
+## Credits
+
+- Folders follow the design of [Prysm Folder](https://github.com/Peteboii/Prysm-Folder) by Peteboii (MIT)
+- Icon shapes follow [Lucide](https://lucide.dev) (ISC, parts MIT)
+- [Nunito](https://fonts.google.com/specimen/Nunito) font (SIL Open Font License, `fonts/OFL.txt`)
+- ESPN endpoint notes: [Public-ESPN-API](https://github.com/ethanwheatthin/Public-ESPN-API). The feed is not officially supported, and reaching it without an account does not grant permission to use it: check ESPN's terms
+
+Third-party licences are in [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt).

@@ -1,0 +1,7 @@
+# Built by build.cmd
+bin/
+obj/
+*.exe
+
+# The earlier C# version, kept on disk only
+csharp/

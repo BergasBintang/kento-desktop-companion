@@ -1,0 +1,62 @@
+// What the island keeps an eye on: Claude Code sessions, your websites and the drop shelf.
+#pragma once
+#include "common.h"
+#include <memory>
+
+struct ClaudeSession
+{
+    std::wstring id, project, state;    // state: "waiting", "finished" or "working"
+    ULONGLONG since;                    // GetTickCount64
+};
+
+// Something worth announcing in the island.
+struct News
+{
+    std::wstring kind, title, message;  // kind: "waiting", "finished", "up" or "down"
+};
+
+namespace ClaudeWatch {
+    // Run as a Claude Code hook ("Kento.exe --claude"): leave a small note for the bar.
+    void WriteFromHook();
+    // Applies new notes to the session list and returns the announcements to show.
+    std::vector<News> Read(std::vector<ClaudeSession>& sessions);
+}
+
+struct Site
+{
+    std::wstring name, url;
+    int up = -1;                        // -1 until first checked, then 0 or 1
+    int failures = 0;
+};
+
+// Visits each public page once a minute, on its own thread. Two misses in a row count as down.
+class SitePulse
+{
+public:
+    static std::wstring ListFile();
+    void Start();
+    std::vector<Site> Sites() const;
+    bool AnyDown() const;
+    bool ReloadIfSaved();               // true when the list changed
+    bool TakeNews(News& news);
+
+private:
+    struct State;
+    std::shared_ptr<State> state;       // shared with the checking thread
+};
+
+// Files parked on the island. Only their paths are remembered; the files are never moved.
+class Shelf
+{
+public:
+    static const size_t Capacity = 4;
+    std::vector<std::wstring> items;
+
+    Shelf();
+    void Add(const std::vector<std::wstring>& paths);
+    void Remove(size_t index);
+    void Prune();
+
+private:
+    void Save() const;
+};
