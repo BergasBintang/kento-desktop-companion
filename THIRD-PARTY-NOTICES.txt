@@ -1,4 +1,4 @@
-The icon shapes in src\icons.cpp (csharp\src\Glyphs.cs in the C# version) follow the Lucide icon set (https://lucide.dev).
+The icon shapes in src\icons.cpp follow the Lucide icon set (https://lucide.dev).
 
 ISC License
 
