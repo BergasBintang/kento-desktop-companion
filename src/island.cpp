@@ -478,7 +478,8 @@ void Island::Listen()
     if (tab == Tab::Football && progress > 0) Render();
     if (tab == Tab::Updates && progress > 0) Render(); // the download moves on
     std::wstring newer;
-    if (Update::TakeNews(newer) && progress == 0) Announce({ L"update", L"Kento " + newer + L" is ready", L"Open to update, or choose Later" });
+    // Kept until the island is closed and free, so it is not missed.
+    if (progress == 0 && !editing && Update::TakeNews(newer)) Announce({ L"update", L"Kento " + newer + L" is ready", L"Open to update, or choose Later" });
     if (Update::RestartReady()) PostMessageW(FindWindowW(L"Kento.Bar", nullptr), WM_CLOSE, 0, 0);
     News goal;
     if (Football::TakeNews(goal))

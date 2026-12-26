@@ -63,7 +63,7 @@ The programs are **not code-signed**, so Windows SmartScreen may block the first
 
 ## Updates
 
-Kento asks GitHub for a newer release shortly after it starts, then once a day. When there is one, the island says so and the gear gets a dot. Nothing is installed until you choose **Update and restart**; **Later** leaves it for now.
+Kento asks GitHub for a newer release shortly after it starts, then once a day. When there is one, the island says so, and a small orange dot stays beside the face. Nothing is installed until you choose **Update and restart**; **Later** leaves it for now.
 
 The **Updates** tile behind the gear has **Check now** and a switch for the automatic check. A release is only installed when it is signed with Kento's own key and the download matches it. Kento must be in the `bin` folder it was unpacked to.
 

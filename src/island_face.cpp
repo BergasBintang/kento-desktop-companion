@@ -1,6 +1,7 @@
 // The island's outline, the face in the bar and what the eyes are saying.
 #include "island.h"
 #include "media.h"
+#include "update.h"
 #include <cmath>
 
 // The eyes lean towards the pointer, blink, and change with the PC. Redraw only on change.
@@ -176,6 +177,9 @@ void Island::DrawClosed(Graphics& g, const RectF& shape)
     float centre = shape.X + shape.Width / 2, middle = barHeight * scale / 2;
     Face face = Faces::Current();
     Faces::Draw(g, face, centre, middle, scale, Palette::Cream);
+    // Beside the face while a new version waits, until it is installed or put off.
+    Update::State update = Update::Now();
+    if (update.phase == Update::Phase::Available && !update.later) Dot(g, centre + 30 * scale, middle - 9 * scale, Palette::Amber, 255);
     centre += look.x / 10.0f * scale;
     middle += (Faces::EyeDrop(face) + look.y / 10.0f) * scale;
     const Color& ink = face == Face::Visor ? Palette::Body : Palette::Cream; // dark on the solid visor
