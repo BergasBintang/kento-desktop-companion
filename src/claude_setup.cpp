@@ -10,13 +10,7 @@ namespace {
 
     const wchar_t* const Events[] = { L"Notification", L"Stop", L"UserPromptSubmit", L"SessionEnd" };
 
-    std::wstring Directory()
-    {
-        wchar_t path[1024] = L"";
-        if (GetEnvironmentVariableW(L"CLAUDE_CONFIG_DIR", path, 1024) && path[0]) return path;
-        GetEnvironmentVariableW(L"USERPROFILE", path, 1024);
-        return std::wstring(path) + L"\\.claude";
-    }
+    using ClaudeSetup::Directory;
 
     std::wstring File() { return Directory() + L"\\settings.json"; }
 
@@ -381,6 +375,14 @@ namespace {
         if (!changed) return State::On;
         return DisconnectStep(removed) == Work::Changed ? State::Moved : State::Off;
     }
+}
+
+std::wstring ClaudeSetup::Directory()
+{
+    wchar_t path[1024] = L"";
+    if (GetEnvironmentVariableW(L"CLAUDE_CONFIG_DIR", path, 1024) && path[0]) return path;
+    GetEnvironmentVariableW(L"USERPROFILE", path, 1024);
+    return std::wstring(path) + L"\\.claude";
 }
 
 State ClaudeSetup::Now()

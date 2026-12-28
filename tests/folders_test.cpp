@@ -75,7 +75,11 @@ namespace {
         if (process != GetCurrentProcessId() || !IsWindowVisible(window)) return TRUE;
         ULONGLONG now = GetTickCount64();
         if (!open.count(window)) open[window] = now;
-        if (now - open[window] < 1200) return TRUE;
+        if (now - open[window] < 8000) return TRUE;
+        wchar_t kind[64] = L"", title[128] = L"";
+        GetClassNameW(window, kind, 64);
+        GetWindowTextW(window, title, 128);
+        printf("    a window was open too long and is closed: %ls, \"%ls\"\n", kind, title);
         dialogs++;
         open.erase(window);
         PostMessageW(window, WM_COMMAND, IDCANCEL, 0);

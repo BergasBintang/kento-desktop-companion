@@ -50,6 +50,31 @@ namespace {
         CHECK(Tabs::Sites());
     }
 
+    void Ordering()
+    {
+        const std::vector<int> usual = { 0, 1, 2, 3, 4 };
+        Fresh();
+        Tabs::Load();
+        CHECK(Tabs::Order() == usual);
+        Tabs::Move(4, -1);
+        Tabs::Move(4, -1);
+        Tabs::Move(0, -1);                                      // already first
+        Tabs::Move(3, 1);                                       // already last
+        CHECK((Tabs::Order() == std::vector<int>{ 0, 1, 4, 2, 3 }));
+        Tabs::Load();
+        CHECK((Tabs::Order() == std::vector<int>{ 0, 1, 4, 2, 3 }));
+        // A file from before there was an order, and ones that were damaged.
+        Lines(L"tabs.txt", { L"football\t1", L"sites\t0" });
+        Tabs::Load();
+        CHECK(Tabs::Order() == usual && Tabs::Football() && !Tabs::Sites());
+        Lines(L"tabs.txt", { L"order\tmusic music nonsense  claude" });
+        Tabs::Load();
+        CHECK((Tabs::Order() == std::vector<int>{ 3, 1, 0, 2, 4 }));
+        Lines(L"tabs.txt", { L"order\t" });
+        Tabs::Load();
+        CHECK(Tabs::Order() == usual);
+    }
+
     void OffAsksNothing()
     {
         Fresh();
@@ -86,6 +111,7 @@ int main()
 {
     Test::Begin();
     Test::Run("who gets which tabs", WhoGetsWhat);
+    Test::Run("the order", Ordering);
     Test::Run("a tab that is off", OffAsksNothing);
     Test::End();
     int result = Test::Result("tabs");

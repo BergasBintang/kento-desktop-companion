@@ -85,7 +85,8 @@ void Island::Create(HWND owner)
     Tabs::Load();
     pulse.Start(Tabs::Sites());
     Football::Start(Tabs::Football());
-    if (Shown((int)Tab::Sites)) tab = Tab::Sites; // the first one in the row
+    for (int i : Tabs::Order())
+        if (Shown(i)) { tab = (Tab)i; break; } // the first one in the row
 
     // Layered (per-pixel transparency), tool window, never takes focus.
     CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, kind.lpszClassName, L"",
@@ -185,7 +186,8 @@ LRESULT Island::Handle(UINT message, WPARAM wParam, LPARAM lParam)
     case WM_MOUSEMOVE: MouseMove(at, (wParam & MK_LBUTTON) != 0); return 0;
     case WM_LBUTTONDOWN:
     case WM_LBUTTONDBLCLK: MouseDown(at); return 0;
-    case WM_LBUTTONUP: pressed = -1; return 0;
+    case WM_LBUTTONUP: MouseUp(); return 0;
+    case WM_CAPTURECHANGED: DropTab(); return 0;
     case WM_SETCURSOR:
         if (overMusic < 0) break;
         SetCursor(LoadCursorW(nullptr, IDC_HAND));
@@ -197,6 +199,7 @@ LRESULT Island::Handle(UINT message, WPARAM wParam, LPARAM lParam)
         int wheel = GET_WHEEL_DELTA_WPARAM(wParam) * (message == WM_MOUSEHWHEEL ? -1 : 1);
         ScreenToClient(window, &at);
         if (!hovering || editing || ScrollTabs(at, wheel)) return 0;
+        if (tab == Tab::Claude && message == WM_MOUSEWHEEL) ScrollSessions(wheel);
         if (tab == Tab::Alerts && message == WM_MOUSEWHEEL) ScrollAlerts(wheel);
         if (tab == Tab::Football && picking && message == WM_MOUSEWHEEL) ScrollTeams(wheel);
         return 0;
@@ -218,6 +221,11 @@ LRESULT Island::Handle(UINT message, WPARAM wParam, LPARAM lParam)
 void Island::MouseMove(POINT at, bool leftDown)
 {
     Wake();
+    if (held >= 0)
+    {
+        if (!leftDown) DropTab(); // let go where we could not see it
+        else { DragTab(at); return; }
+    }
     int under = TabAt(at), music = MusicButtonAt(at);
     if (under != pointed || music != overMusic) { pointed = under; overMusic = music; Render(); }
 
@@ -251,7 +259,16 @@ void Island::MouseDown(POINT at)
     if (progress < 0.95f || !hovering) return;
 
     int clicked = TabAt(at);
-    if (clicked >= 0) { Select((Tab)clicked); return; }
+    if (clicked == Gear) { Select(Tab::Settings); return; }
+    if (clicked >= 0)
+    {
+        // Opened when the button comes up again, unless it was dragged.
+        Rect button = TabButton(clicked);
+        held = clicked;
+        heldFrom = at;
+        heldX = (at.x - button.X) / scale;
+        return;
+    }
     if (editing) { ClickEditor(at); return; }
 
     switch (tab)
@@ -320,6 +337,69 @@ void Island::MouseDown(POINT at)
 bool Island::Shown(int i) const
 {
     return i == (int)Tab::Sites ? Tabs::Sites() : i == (int)Tab::Football ? Tabs::Football() : true;
+}
+
+void Island::MouseUp()
+{
+    pressed = -1;
+    int clicked = dragging ? -1 : held;
+    DropTab();
+    if (clicked >= 0) Select((Tab)clicked);
+}
+
+void Island::DragTab(POINT at)
+{
+    if (!dragging)
+    {
+        if (abs(at.x - heldFrom.x) <= GetSystemMetrics(SM_CXDRAG)) return;
+        dragging = true;
+        follow = false;
+        pointed = held;
+        SetCapture(window); // still ours when the pointer leaves the island
+    }
+    heldAt = std::max(0.0f, std::min(StripRoom() - TabWidth(held), (at.x - PanelLeft()) / scale - heldX));
+    Rearrange();
+    Render();
+}
+
+// A tab gives way once the dragged one covers half of it.
+void Island::Rearrange()
+{
+    for (bool moved = true; moved;)
+    {
+        moved = false;
+        const std::vector<int>& order = Tabs::Order();
+        int at = (int)(std::find(order.begin(), order.end(), held) - order.begin());
+        float left = heldAt + stripScroll, right = left + TabWidth(held);
+        for (int way : { -1, 1 })
+        {
+            int next = at + way;
+            while (next >= 0 && next < Tabs::Count && !Shown(order[next])) next += way; // pass the hidden ones
+            if (next < 0 || next >= Tabs::Count) continue;
+            int other = order[next];
+            float middle = TabStart(other) + TabWidth(other) / 2;
+            if (way < 0 ? left >= middle : right <= middle) continue;
+            float before = TabStart(other);
+            for (int i = at; i != next; i += way) Tabs::Move(held, way);
+            slide[other] += before - TabStart(other);
+            moved = true;
+            break;
+        }
+    }
+}
+
+void Island::DropTab()
+{
+    if (held < 0) return;
+    int tabHeld = held;
+    bool was = dragging;
+    held = -1;
+    dragging = false;
+    if (!was) return;
+    slide[tabHeld] = heldAt - (TabStart(tabHeld) - stripScroll); // from here it glides into its place
+    if (GetCapture() == window) ReleaseCapture();
+    Wake();
+    Render();
 }
 
 void Island::Select(Tab next)
@@ -486,6 +566,7 @@ void Island::Listen()
     bool waiting = false;
     for (const ClaudeSession& s : sessions) waiting |= s.state == L"waiting";
     if (!waiting) unseen = false;
+    if (tab == Tab::Claude && progress > 0) { sessionTop = std::min(sessionTop, std::max(0, (int)sessions.size() - SessionRows)); Wake(); Render(); }
 
     // What is playing is only asked for while it can be seen.
     bool listening = tab == Tab::Music && progress > 0;
@@ -548,6 +629,7 @@ float Island::WantedHeight() const
     if (Noticing()) return NoticeHeight;
     if (editing) return OpenHeight;
     if (tab == Tab::Football) return 218.0f;
+    if (tab == Tab::Claude) return SessionsFoot() + 24;
     if (tab == Tab::Widgets) return 106.0f + Widgets::Offered() * 28;
     if (tab == Tab::Settings) return std::min(OpenHeight, 168.0f + (PageCount - 1) / PagesPerRow * 78);
     return tab == Tab::Alerts ? OpenHeight : tab == Tab::Power ? 238.0f : tab == Tab::Sites || tab == Tab::Folders || tab == Tab::Updates ? 204.0f : 186.0f;
@@ -564,6 +646,22 @@ bool Island::SlideTabs(float seconds)
         reveal[i] += (goal - reveal[i]) * std::min(1.0f, seconds * 16);
         if (fabsf(goal - reveal[i]) < 0.02f) reveal[i] = goal;
         moving = true;
+    }
+
+    for (int i = 0; i < Gear; i++)
+    {
+        if (slide[i] == 0) continue;
+        slide[i] -= slide[i] * std::min(1.0f, seconds * 16);
+        if (fabsf(slide[i]) < 0.3f) slide[i] = 0;
+        moving = true;
+    }
+    if (dragging)
+    {
+        // Held against either end, the row moves along.
+        float over = StripOverflow(), width = TabWidth(held), way = heldAt <= 0 ? -1.0f : heldAt >= StripRoom() - width - 0.5f ? 1.0f : 0;
+        float to = std::max(0.0f, std::min(over, stripScroll + way * 140 * seconds));
+        if (to != stripScroll) { stripScroll = to; Rearrange(); moving = true; }
+        return moving;
     }
 
     // Keep the chosen tab in view, and never scroll past either end.
@@ -593,7 +691,7 @@ void Island::Step()
              (int)(shape.Width + 0.5f) + 2 * margin, (int)(shape.Height + 0.5f) + 2 * margin);
     POINT pointer;
     GetCursorPos(&pointer);
-    bool inside = hit.Contains(pointer.x, pointer.y) != FALSE;
+    bool inside = dragging || hit.Contains(pointer.x, pointer.y) != FALSE;
     if (inside)
     {
         away = 0;

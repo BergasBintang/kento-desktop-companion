@@ -5,8 +5,9 @@
 
 struct ClaudeSession
 {
-    std::wstring id, project, state;    // state: "waiting", "finished" or "working"
-    ULONGLONG since;                    // GetTickCount64
+    std::wstring id, project, state;    // state: "waiting", "working", "finished", "idle" or "running"
+    ULONGLONG since;                    // when that began, in milliseconds since 1970
+    DWORD process = 0;                  // 0 when only a hook told of it
 };
 
 // Something worth announcing in the island.
@@ -18,7 +19,9 @@ struct News
 namespace ClaudeWatch {
     // Run as a Claude Code hook ("Kento.exe --claude"): leave a small note for the bar.
     void WriteFromHook();
-    // Applies new notes to the session list and returns the announcements to show.
+    unsigned long long Clock();         // milliseconds since 1970
+    // Brings the session list up to date and returns the announcements to show. Every Claude Code
+    // process on this PC is in it, whichever program started it.
     std::vector<News> Read(std::vector<ClaudeSession>& sessions);
 }
 

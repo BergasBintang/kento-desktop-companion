@@ -12,6 +12,7 @@ namespace ClaudeSetup {
         Broken                          // its settings cannot be read, so they are left alone
     };
     State Now();
+    std::wstring Directory();           // where Claude Code keeps its settings
     // False when nothing was changed. The file as it was is kept beside it as settings.json.kento-backup.
     bool Connect();                     // adds the hooks, or corrects their path
     bool Disconnect();                  // takes out Kento's own hooks and nothing else

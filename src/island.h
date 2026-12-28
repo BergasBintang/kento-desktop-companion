@@ -29,18 +29,21 @@ public:
     void Dropped(const std::vector<std::wstring>& paths);
 
 private:
+    friend struct IslandTest;       // tests/drag_test.cpp
+
     // Sizes are in 100%-scale units and multiplied by the screen scale when drawn.
     static constexpr float NotchWidth = 170, OpenWidth = 340, OpenHeight = 246, NoticeHeight = 96, LevelHeight = 80;
     static constexpr float Shoulder = 16, Overflow = 40, Pad = 16, Inner = OpenWidth - 2 * Pad;
 
     // The row holds the tabs up to Settings, the gear; the ones after it are pages behind the gear.
-    // A new thing to check goes before Settings, a new settings page at the end.
+    // A new thing to check goes before Settings, a new settings page at the end. This is not the order in the
+    // row, which is yours to choose (tabs.cpp).
     enum class Tab { Sites, Claude, Shelf, Music, Football, Settings, Face, Power, Alerts, Folders, Widgets, Updates, Tabs };
     static const int Gear = (int)Tab::Settings;
     static const int StripCount = Gear + 1;
     static const int PageCount = (int)Tab::Tabs - Gear;
     static const int PagesPerRow = 4;
-    static const int AlertRows = 5;
+    static const int AlertRows = 5, SessionRows = 5;
     enum class Mood { Calm, Happy, Worried, Busy, Sleepy, Alert, Love, Surprised, Dizzy, Sad, Vibing, Yawning };
 
     HWND window = nullptr;
@@ -53,6 +56,11 @@ private:
     float away = 0;                     // seconds the pointer has been outside
     float reveal[StripCount] = {};      // how far each tab's name has slid out, 0-1
     float stripScroll = 0;              // how far the row is scrolled, when the tabs do not all fit
+    float slide[StripCount] = {};       // how far each tab still is from its place, after the order changed
+    int held = -1;                      // the tab under a mouse press
+    bool dragging = false;              // it has been moved, so letting go is no click
+    float heldX = 0, heldAt = 0;        // where it was pressed, and where its left edge is now; in units
+    POINT heldFrom = {};
     bool follow = true;                 // keep the chosen tab in view; off once you scroll yourself
     bool animating = false, opening = false, hovering = false;
     LARGE_INTEGER lastStep = {};
@@ -95,6 +103,7 @@ private:
     bool onBattery = false;             // which side of the Power tab is shown
     std::wstring powerWarning;
     std::wstring claudeWarning;
+    int sessionTop = 0, sessionWheel = 0;
 
     // Volume, microphone and brightness, shown in place of the Windows popup.
     Audio audio;
@@ -120,6 +129,10 @@ private:
     // island.cpp
     void MouseMove(POINT at, bool leftDown);
     void MouseDown(POINT at);
+    void MouseUp();
+    void DragTab(POINT at);
+    void Rearrange();                   // gives the dragged tab the place it is over
+    void DropTab();
     void ClickEditor(POINT at);
     bool ClickPower(POINT at);
     void ClickAlerts(POINT at);
@@ -179,8 +192,10 @@ private:
     Rect TabSwitch(int row) const;
     void DrawTabChoices(Graphics& g, int alpha);
     void ClickTabChoices(POINT at);
-    Rect ConnectButton() const;
-    Rect DisconnectButton() const;
+    int SessionsShown() const;
+    float SessionsFoot() const;         // the line under them
+    std::wstring ConnectLink() const;   // what it offers; empty for nothing
+    void ScrollSessions(int wheel);
     void ClickSessions(POINT at);
     Rect WidgetChoice(int kind) const;
     void DrawWidgets(Graphics& g, int alpha);

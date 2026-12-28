@@ -52,8 +52,11 @@ float Island::TabWidth(int i) const
 float Island::TabStart(int i) const
 {
     float x = 0;
-    for (int before = 0; before < i; before++)
+    for (int before : Tabs::Order())
+    {
+        if (before == i) break;
         if (Shown(before)) x += TabWidth(before) + 4;
+    }
     return x;
 }
 
@@ -64,7 +67,7 @@ float Island::StripOverflow() const { return std::max(0.0f, TabStart(Gear) - 4 -
 // The gear stays at the right end; the others scroll in the room left of it.
 Rect Island::TabButton(int i) const
 {
-    float x = i == Gear ? Inner - TabWidth(Gear) : TabStart(i) - stripScroll;
+    float x = i == Gear ? Inner - TabWidth(Gear) : dragging && i == held ? heldAt : TabStart(i) - stripScroll + slide[i];
     return Box(x, 44, TabWidth(i), 26);
 }
 
@@ -207,7 +210,8 @@ void Island::DrawTabs(Graphics& g, int alpha)
     GraphicsState saved = g.Save();
     g.SetClip(Box(0, 44, StripRoom(), 26), CombineModeIntersect);
     for (int i = 0; i < Gear; i++)
-        if (Shown(i)) DrawTab(g, i, alpha);
+        if (Shown(i) && !(dragging && i == held)) DrawTab(g, i, alpha);
+    if (dragging) DrawTab(g, held, alpha); // over the others
     g.Restore(saved);
     DrawTab(g, Gear, alpha);
 }
@@ -221,6 +225,11 @@ void Island::DrawTab(Graphics& g, int i, int alpha)
     float open = reveal[i];
     bool chosen = i == (int)tab || page;
     float back = chosen ? open : i == pointed ? open * 0.5f : 0;
+    if (dragging && i == held)
+    {
+        Fill(g, button, 12, Fade(Palette::Body, alpha));
+        back = 1.8f;
+    }
     Fill(g, button, 12, Fade(Palette::Cream, (int)(alpha / 8 * back)));
     int shade = (int)(alpha * (0.55f + 0.45f * open));
     Draw::Icon(g, Segment{ page ? L'\uE72B' : look.icon }, button.X + 9 * u, button.Y + button.Height / 2.0f, u,
@@ -346,60 +355,77 @@ void Island::DrawInput(Graphics& g, int index, const Rect& box, int alpha)
     g.Restore(saved);
 }
 
-Rect Island::ConnectButton() const { return Box(Inner / 2 - 60, 130, 120, 26); }
-Rect Island::DisconnectButton() const { return Box(Inner - 72, 162, 72, 16); }
+int Island::SessionsShown() const { return std::min((int)sessions.size(), SessionRows); }
+float Island::SessionsFoot() const { return 84.0f + std::max(3, SessionsShown()) * 26; }
+
+// Recent versions need no connection at all. It is there for the older ones.
+std::wstring Island::ConnectLink() const
+{
+    switch (ClaudeSetup::Now())
+    {
+    case ClaudeSetup::State::On: return L"Disconnect";
+    case ClaudeSetup::State::Moved: return L"Connect again";
+    case ClaudeSetup::State::Off: return sessions.empty() ? L"Connect" : L"";
+    default: return L"";
+    }
+}
 
 void Island::ClickSessions(POINT at)
 {
-    ClaudeSetup::State now = ClaudeSetup::Now();
-    bool offered = sessions.empty() && (now == ClaudeSetup::State::Off || now == ClaudeSetup::State::Moved);
-    bool ok = true;
-    if (offered && ConnectButton().Contains(at.x, at.y)) ok = ClaudeSetup::Connect();
-    else if (now == ClaudeSetup::State::On && DisconnectButton().Contains(at.x, at.y)) ok = ClaudeSetup::Disconnect();
-    else return;
+    std::wstring link = ConnectLink();
+    if (link.empty() || !Box(Inner - 84, SessionsFoot(), 84, 16).Contains(at.x, at.y)) return;
+    bool ok = link == L"Disconnect" ? ClaudeSetup::Disconnect() : ClaudeSetup::Connect();
     claudeWarning = ok ? L"" : L"Could not change the settings";
     Render();
 }
 
+void Island::ScrollSessions(int wheel)
+{
+    sessionWheel += wheel;
+    int rows = sessionWheel / WHEEL_DELTA;
+    if (rows == 0) return;
+    sessionWheel -= rows * WHEEL_DELTA;
+    sessionTop = std::max(0, std::min((int)sessions.size() - SessionRows, sessionTop - rows));
+    Render();
+}
+
+// Every Claude Code running on this PC, the ones that need you first.
 void Island::DrawSessions(Graphics& g, int alpha)
 {
     float u = scale, left = PanelLeft(), width = Inner * u;
-    ClaudeSetup::State setup = ClaudeSetup::Now();
-    if (sessions.empty())
+    int count = (int)sessions.size(), top = std::max(0, std::min(count - SessionRows, sessionTop));
+    if (count == 0)
+        Text(g, L"No Claude Code session is running", 12, false, RectF(left, 100 * u, width, 30 * u), (int)(alpha * 0.5f),
+             StringAlignmentCenter);
+    for (int row = 0; row < SessionsShown(); row++)
     {
-        const wchar_t* text = L"Nothing to report yet";
-        const wchar_t* button = nullptr;
-        switch (setup)
-        {
-        case ClaudeSetup::State::Off: text = L"See here when Claude Code needs you"; button = L"Connect"; break;
-        case ClaudeSetup::State::Moved: text = L"Kento has moved since it was connected"; button = L"Connect again"; break;
-        case ClaudeSetup::State::Missing: text = L"Claude Code was not found on this PC"; break;
-        case ClaudeSetup::State::Broken: text = L"Claude Code's settings.json could not be read"; break;
-        case ClaudeSetup::State::On: break;
-        }
-        Text(g, text, 12, false, RectF(left, 92 * u, width, 30 * u), (int)(alpha * (button ? 0.8f : 0.5f)), StringAlignmentCenter);
-        if (button)
-        {
-            Fill(g, ConnectButton(), 12, Fade(Palette::Cream, alpha));
-            Text(g, button, 11, true, AsFloat(ConnectButton()), alpha, StringAlignmentCenter, Palette::Body);
-        }
-    }
-    if (setup == ClaudeSetup::State::On)
-        Text(g, L"Disconnect", 10, false, AsFloat(DisconnectButton()), (int)(alpha * 0.5f), StringAlignmentFar);
-    Text(g, claudeWarning, 10, false, RectF(left, 162 * u, width - 76 * u, 16 * u), alpha, StringAlignmentNear, Palette::Alarm);
-    for (size_t i = 0; i < sessions.size(); i++)
-    {
-        const ClaudeSession& s = sessions[i];
-        float y = (82 + i * 26.0f) * u;
-        Dot(g, left + 4 * u, y + 11 * u,
-            s.state == L"waiting" ? Palette::Amber : s.state == L"finished" ? Palette::Good : Palette::Grey, alpha);
+        const ClaudeSession& s = sessions[top + row];
+        float y = (82 + row * 26.0f) * u;
+        Dot(g, left + 4 * u, y + 11 * u, s.state == L"waiting" ? Palette::Amber : s.state == L"finished" ? Palette::Good
+            : s.state == L"working" ? Palette::Cream : Palette::Grey, alpha);
         Text(g, s.project, 12, false, RectF(left + 14 * u, y, 180 * u, 22 * u), alpha, StringAlignmentNear);
-        ULONGLONG minutes = (GetTickCount64() - s.since) / 60000;
+        unsigned long long now = ClaudeWatch::Clock(), minutes = s.since > 0 && now > s.since ? (now - s.since) / 60000 : 0;
         std::wstring state = s.state == L"waiting" ? L"needs you" : s.state;
-        if (minutes >= 1) state += L" \u00B7 " + std::to_wstring(minutes) + L" min";
+        if (minutes >= 60) state += L" \u00B7 " + std::to_wstring(minutes / 60) + L" h";
+        else if (minutes >= 1) state += L" \u00B7 " + std::to_wstring(minutes) + L" min";
         Text(g, state, 11, false, RectF(left + 196 * u, y, width - 196 * u, 22 * u), (int)(alpha * 0.6f),
              StringAlignmentFar);
     }
+    if (count > SessionRows)
+    {
+        float track = SessionRows * 26.0f - 4, thumb = std::max(16.0f, track * SessionRows / count);
+        Fill(g, Box(Inner + 6, 82, 3, track), 1.5f, Fade(Palette::Cream, alpha / 12));
+        Fill(g, Box(Inner + 6, 82 + (track - thumb) * top / (count - SessionRows), 3, thumb), 1.5f, Fade(Palette::Cream, alpha / 2));
+    }
+
+    std::wstring link = ConnectLink();
+    ClaudeSetup::State setup = ClaudeSetup::Now();
+    const wchar_t* why = link == L"Connect" ? L"Older Claude Code version? Connect it once" : setup == ClaudeSetup::State::Moved ? L"Kento has moved since it was connected"
+                       : count > SessionRows ? L"Scroll for more" : L"";
+    Text(g, claudeWarning.empty() ? why : claudeWarning.c_str(), 9.5f, false, AsFloat(Box(0, SessionsFoot(), Inner - 88, 16)),
+         claudeWarning.empty() ? (int)(alpha * 0.5f) : alpha, StringAlignmentNear, claudeWarning.empty() ? Palette::Cream : Palette::Alarm);
+    Text(g, link, 10, link != L"Disconnect", AsFloat(Box(Inner - 84, SessionsFoot(), 84, 16)),
+         (int)(alpha * (link == L"Disconnect" ? 0.5f : 0.9f)), StringAlignmentFar);
 }
 
 void Island::DrawShelf(Graphics& g, int alpha)
@@ -584,9 +610,9 @@ void Island::ClickFolders(POINT at)
     Render();
 }
 
-Rect Island::TabSwitch(int row) const { return Box(Inner - 66, 84.0f + row * 30, 66, 22); }
+Rect Island::TabSwitch(int row) const { return Box(Inner - 66, 82.0f + row * 28, 66, 22); }
 
-// The tabs that can be left out.
+// The tabs that can be left out. Their order is changed in the row itself.
 void Island::DrawTabChoices(Graphics& g, int alpha)
 {
     const wchar_t* names[] = { L"Football", L"Sites" };
@@ -594,12 +620,14 @@ void Island::DrawTabChoices(Graphics& g, int alpha)
     for (int row = 0; row < 2; row++)
     {
         Rect button = TabSwitch(row);
-        Text(g, names[row], 11.5f, false, AsFloat(Box(0, 84.0f + row * 30, 160, 22)), alpha, StringAlignmentNear);
+        Text(g, names[row], 11.5f, false, AsFloat(Box(0, 82.0f + row * 28, 160, 22)), alpha, StringAlignmentNear);
         Fill(g, button, 10, Fade(Palette::Cream, on[row] ? alpha : alpha / 14));
         Text(g, on[row] ? L"On" : L"Off", 10, true, AsFloat(button), (int)(alpha * (on[row] ? 1 : 0.7f)), StringAlignmentCenter,
              on[row] ? Palette::Body : Palette::Cream);
     }
-    Text(g, L"Off: hidden, no alerts, and nothing is fetched", 9.5f, false, AsFloat(Box(0, 150, Inner, 16)), (int)(alpha * 0.55f),
+    Text(g, L"Off: hidden, no alerts, and nothing is fetched", 9.5f, false, AsFloat(Box(0, 140, Inner, 16)), (int)(alpha * 0.55f),
+         StringAlignmentCenter);
+    Text(g, L"Drag the tabs above to reorder them", 9.5f, true, AsFloat(Box(0, 157, Inner, 16)), (int)(alpha * 0.8f),
          StringAlignmentCenter);
 }
 

@@ -57,7 +57,7 @@
 | **Island** | Opens from the face: a file shelf, music controls and settings |
 | **Alerts** | App and website notifications on the island |
 | **Desktop widget** | A sticky note and internet speed in one stack |
-| **Claude Code status** | A bonus if you use it: see when Claude needs you. One click to connect |
+| **Claude Code status** | A bonus if you use it: see what every session is doing and when one needs you. Nothing to set up |
 | **Extras** | Lid, screen and sleep times; football scores and site checks, both off until you switch them on |
 
 Built with plain C++, Win32 and GDI+. No frameworks to install.
@@ -156,14 +156,14 @@ Phone-style folders on the Desktop. What you put in a folder **moves** into it, 
 The row has a tab for each thing you check (Claude, Shelf and Music, plus Sites and Football if you switch them on) and a gear for the settings (Face, Power, Alerts, Folders, Widgets, Updates, Tabs). Click a tile on the gear page to open it; click its name in the row to go back. If the tabs no longer fit, scroll the row with the wheel or touchpad.
 
 - **Music:** whatever Windows' media controls report, with its picture, previous, play/pause and next. Asked for only while the tab is open.
-- **Claude:** what each Claude Code session is doing. See [below](#claude-code-status).
+- **Claude:** what every Claude Code session on this PC is doing. See [below](#claude-code-status).
 - **Shelf:** drag up to four files onto the eyes; drag them out to copy, or press the cross to remove. Originals are never moved.
 - **Face:** pick the face.
 - **Alerts:** see below.
 - **Folders:** animation, icon grid and corners, plus **New folder**. See below.
 - **Volume, microphone, brightness and keyboard backlight (ASUS):** the keys show a level in the island, and the Windows and ASUS popups are hidden while it does.
 - **Power:** lid, power button, screen-off and sleep times, separately for battery and charger. It changes the current Windows power plan.
-- **Tabs:** switches for Football and Sites. Off means the tab is hidden, sends no alerts and fetches nothing. Both start off; if you already used them in an older version they stay on.
+- **Tabs:** switches for Football and Sites. To change the order, drag a tab along the row; the gear stays last. Off means the tab is hidden, sends no alerts and fetches nothing. Both start off; if you already used them in an older version they stay on.
 - **Football:** one club's matches in its league and in every cup it is in this season (a button for each): the live or next match and both sides' scorers. It opens on whichever plays next. The table and the results are on the desktop widget. **Change** picks another club from eight leagues. With **Goal alerts** on, the island opens when a goal goes in. From ESPN's public feed, which needs no account but is not officially supported; asked every 15 minutes, and every 30 seconds around a match; which cups, every 6 hours. Endpoint notes: [Public-ESPN-API](https://github.com/ethanwheatthin/Public-ESPN-API). Saved in `%LOCALAPPDATA%\Kento\football.txt`.
 - **Sites:** checked once a minute; two misses count as down. Edit `%LOCALAPPDATA%\Kento\sites.txt` (or press **Edit list** in the island: Tab moves, Ctrl+Backspace clears a field, Enter saves, Esc cancels): name, space, address, up to four. Saving applies it at once.
 
@@ -199,12 +199,21 @@ One widget on the Desktop holding a stack, like an iPhone's. Choose what is in i
 
 ## Claude Code status
 
-A bonus for people who use [Claude Code](https://claude.com/claude-code). Open the **Claude** tab on the island and press **Connect**. The tab then shows what each session is doing, and the island opens when Claude needs you or has finished.
+A bonus for people who use [Claude Code](https://claude.com/claude-code). The **Claude** tab lists every session running on this PC under your account, whichever program started it: a terminal, an editor or another app. There is nothing to set up. The island also opens when Claude needs you or has finished.
 
-- **Connect** adds four hooks (`Notification`, `Stop`, `UserPromptSubmit`, `SessionEnd`) to Claude Code's `settings.json`. Your other hooks and the file's layout stay as they are. If you move Kento, the tab offers **Connect again**.
-- **Disconnect** takes out Kento's own hooks and nothing else.
+| State | Meaning |
+|---|---|
+| **needs you** | It waits for your permission or an answer. These come first |
+| **working** | It is busy |
+| **finished** | It has finished since Kento started |
+| **idle** | It is open and has nothing to do |
+| **running** | An older version, which does not say more |
+
+- Kento reads the small file each session keeps about itself in `%USERPROFILE%\.claude\sessions` (or `CLAUDE_CONFIG_DIR`). That layout is undocumented, so an update of Claude Code could change it. Seen working with version 2.1.355.
+- Sessions in WSL, on another computer or in the cloud are not shown.
+- **Connect** is only for older versions that show as **running** or not at all. It adds four hooks (`Notification`, `Stop`, `UserPromptSubmit`, `SessionEnd`) to Claude Code's `settings.json`; your other hooks and the file's layout stay as they are. **Disconnect** takes out Kento's own hooks and nothing else.
 - The file as it was before the last change is kept beside it as `settings.json.kento-backup`. A file that is not valid JSON is left alone.
-- Prompts and replies are never stored: only the project, the session's title and what it is waiting for.
+- Prompts and replies are never stored.
 
 ## Updates
 
@@ -277,13 +286,13 @@ C++, Win32 and GDI+, in `src\`:
 - `update.cpp` looking for and installing releases; `island_update.cpp` its page; `version.h` the version number.
 - `widgets.cpp` the desktop widget's window and pages; `space.cpp` its room on the icon grid.
 - `island_football.cpp` and `football.cpp` the club; `island_music.cpp` the Music tab, `media.cpp` what is playing.
-- `claude.cpp`, `sites.cpp` (with `watch.h`) Claude Code notes, site checks and drop shelf; `editor.cpp` the site list editor.
-- `tabs.cpp` which of the optional tabs are on; `claude_setup.cpp` Connect and Disconnect for Claude Code.
+- `claude.cpp`, `sites.cpp` (with `watch.h`) Claude Code sessions, site checks and drop shelf; `editor.cpp` the site list editor.
+- `tabs.cpp` the order of the tabs and which of the optional ones are on; `claude_setup.cpp` Connect and Disconnect for Claude Code.
 - `system.cpp`, `power.cpp` readings and power settings.
 - `shapes.cpp`, `icons.cpp`, `faces.cpp`, `fonts.cpp` drawing; `richtext.cpp` emoji and other scripts (DirectWrite).
 - `kento.ico` the app icon (the cat face).
 
-The tests are in `tests\`: `folders_test.cpp`, `update_test.cpp`, `claude_setup_test.cpp`, `tabs_test.cpp` and what they share, `harness.h`.
+The tests are in `tests\`: `folders_test.cpp`, `update_test.cpp`, `drag_test.cpp`, `claude_test.cpp`, `claude_setup_test.cpp`, `tabs_test.cpp` and what they share, `harness.h`.
 
 ## Credits
 
