@@ -21,6 +21,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/demo.gif" width="480" alt="The cat's eyes follow the pointer, it shows hearts when stroked, two shortcuts are dragged into a folder, and the folder opens">
+</p>
+
+<p align="center">
   <img src="docs/overview.png" alt="Kento's bar across the top of the screen, the island open on its settings, and the desktop widget">
 </p>
 
@@ -29,6 +33,7 @@
 ## Contents
 
 - [Features](#features)
+- [Why I built it](#why-i-built-it)
 - [Download](#download)
 - [Running it](#running-it)
 - [The face](#the-face)
@@ -41,6 +46,7 @@
 - [Removing Kento](#removing-kento)
 - [How much it uses](#how-much-it-uses)
 - [Privacy](#privacy)
+- [Code signing policy](#code-signing-policy)
 - [Popup helper (ASUS laptops)](#popup-helper-asus-laptops)
 - [Building it](#building-it)
 - [Project layout](#project-layout)
@@ -62,7 +68,17 @@
 
 Built with plain C++, Win32 and GDI+. No frameworks to install.
 
-**Stable: bug fixes only.** Kento does what it was made for. Ideas for more wait in [`IDEAS.md`](IDEAS.md).
+**Stable for now: bug fixes only.** Ideas for later wait in [`IDEAS.md`](IDEAS.md).
+
+## Why I built it
+
+It all comes from being annoyed. Windows has no top bar. Checking RAM and CPU means opening Task Manager, a few steps every time. And a folder on the Desktop opens File Explorer, instead of just being a simple folder like on a phone.
+
+- **Why a cat?** I like cats, that's all. I wanted it to react to me, just to keep me company.
+- **Why do folders really hold the files?** I wanted my shortcuts in one place without the work of setting up folders first. Just make it easier.
+- **Why C++?** An earlier version was in C#. I moved to C++ to make it better and able to do more.
+- **What was hardest?** The design, hehe.
+- **What's next?** For now I want a stable version that everyone can enjoy. Later, Kento gets an update when I need something, while still thinking of the other people who use it.
 
 ## Download
 
@@ -258,6 +274,15 @@ It goes online only to:
 
 On your PC it reads the Windows notification store (read-only, for alerts) and what Windows reports as playing. The music's picture is read only while the Music tab is open.
 
+## Code signing policy
+
+Releases are **not signed yet**: Kento is applying to the SignPath Foundation. Once accepted, this applies:
+
+- Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+- Author, reviewer and approver: [Bergas Bintang](https://github.com/BergasBintang).
+- Every release is built from this repository by GitHub Actions and approved by hand before it is signed.
+- What Kento sends and reads is described under [Privacy](#privacy).
+
 ## Popup helper (ASUS laptops)
 
 Hiding the ASUS popups needs `helper\popup-helper.cpp`, a small administrator program. Build, then run `helper\install.ps1` as administrator; `helper\uninstall.ps1` removes it.
@@ -295,6 +320,8 @@ C++, Win32 and GDI+, in `src\`:
 The tests are in `tests\`: `folders_test.cpp`, `update_test.cpp`, `drag_test.cpp`, `claude_test.cpp`, `claude_setup_test.cpp`, `tabs_test.cpp` and what they share, `harness.h`.
 
 ## Credits
+
+Made by [Bergas Bintang](https://github.com/BergasBintang), with help from Claude (Anthropic).
 
 - Folders follow the design of [Prysm Folder](https://github.com/Peteboii/Prysm-Folder) by Peteboii (MIT)
 - Icon shapes follow [Lucide](https://lucide.dev) (ISC, parts MIT)
