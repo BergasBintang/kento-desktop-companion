@@ -15,7 +15,8 @@ rem Everything but bar.cpp, which holds the program's start. A test includes the
 rem so the linker leaves the library's copy of that one out.
 set SOURCES=
 for %%f in (src\*.cpp) do if /i not "%%~nxf"=="bar.cpp" set "SOURCES=!SOURCES! %%f"
-set "FLAGS=/nologo /std:c++17 /utf-8 /EHsc /W3 /Od /MT /DUNICODE /D_UNICODE"
+rem The Windows headers still use an older coroutine header, which newer compilers refuse without the _SILENCE setting.
+set "FLAGS=/nologo /std:c++17 /utf-8 /EHsc /W3 /Od /MT /DUNICODE /D_UNICODE /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS"
 cl %FLAGS% /MP /c /Foobj\test\ %SOURCES% || goto failed
 lib /nologo /out:obj\test\kento.lib obj\test\*.obj || goto failed
 

@@ -9,7 +9,8 @@ call "%VSTOOLS%\VC\Auxiliary\Build\vcvars64.bat" >nul 2>nul || goto failed
 if not exist bin mkdir bin
 if not exist obj mkdir obj
 rc /nologo /i fonts /fo obj\resources.res src\resources.rc || goto failed
-cl /nologo /std:c++17 /utf-8 /EHsc /W3 /O1 /GL /MT /MP /DUNICODE /D_UNICODE /Foobj\ /Febin\Kento.exe ^
+rem The Windows headers still use an older coroutine header, which newer compilers refuse without the _SILENCE setting.
+cl /nologo /std:c++17 /utf-8 /EHsc /W3 /O1 /GL /MT /MP /DUNICODE /D_UNICODE /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS /Foobj\ /Febin\Kento.exe ^
    src\*.cpp obj\resources.res ^
    /link /SUBSYSTEM:WINDOWS /LTCG ^
    user32.lib gdi32.lib gdiplus.lib shell32.lib ole32.lib shlwapi.lib advapi32.lib ^
