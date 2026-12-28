@@ -34,7 +34,8 @@ class SitePulse
 {
 public:
     static std::wstring ListFile();
-    void Start();
+    void Start(bool on);
+    void SetOn(bool on);                // off: no visits and no news
     std::vector<Site> Sites() const;
     bool AnyDown() const;
     bool ReloadIfSaved();               // true when the list changed

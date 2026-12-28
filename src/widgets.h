@@ -11,4 +11,6 @@ namespace Widgets {
     bool Chosen(int kind);
     bool Blocked();                     // Windows arranges the icons itself, so no room can be made
     void Choose(int kind, bool on);
+    int Offered();                      // how many of the kinds there are: two fewer without Football
+    void Refresh();                     // after Football was switched on or off
 }

@@ -37,7 +37,8 @@ namespace Football {
         int Soonest() const;            // the one being played, or else the one with the next kickoff
     };
 
-    void Start();
+    void Start(bool on);
+    void SetOn(bool on);                    // off: nothing is fetched and no goals are told
     View Now();
     void Choose(int league, const Team& club);
     void SetAlerts(bool on);

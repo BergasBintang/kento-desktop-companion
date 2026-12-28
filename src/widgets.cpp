@@ -7,6 +7,7 @@
 #include "draw.h"
 #include "football.h"
 #include "space.h"
+#include "tabs.h"
 #include "widgets.h"
 #include <iphlpapi.h>
 #include <cmath>
@@ -50,7 +51,7 @@ namespace {
     std::vector<int> Stack()
     {
         std::vector<int> stack;
-        for (int i = 0; i < Widgets::Count; i++)
+        for (int i = 0; i < Widgets::Offered(); i++)
             if (chosen[i]) stack.push_back(i);
         return stack;
     }
@@ -705,6 +706,15 @@ void Widgets::Stop()
 bool Widgets::Blocked() { return Space::AutoArranged(); }
 
 bool Widgets::Chosen(int kind) { return chosen[kind]; }
+
+int Widgets::Offered() { return Tabs::Football() ? Count : Table; }
+
+void Widgets::Refresh()
+{
+    CloseEditor();
+    Match();
+    Render();
+}
 
 void Widgets::Choose(int kind, bool on)
 {

@@ -2,7 +2,9 @@
 #include "island.h"
 #include "football.h"
 #include "media.h"
+#include "tabs.h"
 #include "update.h"
+#include "widgets.h"
 #include <shlobj.h>
 #include <shlguid.h>
 
@@ -80,8 +82,10 @@ void Island::Create(HWND owner)
 
     wasPlugged = ReadPowerStatus().plugged;
     nextBlink = GetTickCount64() + 3000;
-    pulse.Start();
-    Football::Start();
+    Tabs::Load();
+    pulse.Start(Tabs::Sites());
+    Football::Start(Tabs::Football());
+    if (Shown((int)Tab::Sites)) tab = Tab::Sites; // the first one in the row
 
     // Layered (per-pixel transparency), tool window, never takes focus.
     CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, kind.lpszClassName, L"",
@@ -302,9 +306,20 @@ void Island::MouseDown(POINT at)
     case Tab::Updates:
         ClickUpdates(at);
         break;
+    case Tab::Tabs:
+        ClickTabChoices(at);
+        break;
+    case Tab::Claude:
+        ClickSessions(at);
+        break;
     default:
         break;
     }
+}
+
+bool Island::Shown(int i) const
+{
+    return i == (int)Tab::Sites ? Tabs::Sites() : i == (int)Tab::Football ? Tabs::Football() : true;
 }
 
 void Island::Select(Tab next)
@@ -312,6 +327,7 @@ void Island::Select(Tab next)
     tab = next;
     follow = true;
     alertNote.clear();
+    claudeWarning.clear();
     if (tab == Tab::Alerts) { alerts.Refresh(); alertTop = alertWheel = 0; }
     editing = false;
     onBattery = !ReadPowerStatus().plugged;
@@ -531,7 +547,8 @@ float Island::WantedHeight() const
     if (Levelling()) return LevelHeight;
     if (Noticing()) return NoticeHeight;
     if (editing) return OpenHeight;
-    if (tab == Tab::Football || tab == Tab::Widgets) return 218.0f;
+    if (tab == Tab::Football) return 218.0f;
+    if (tab == Tab::Widgets) return 106.0f + Widgets::Offered() * 28;
     if (tab == Tab::Settings) return std::min(OpenHeight, 168.0f + (PageCount - 1) / PagesPerRow * 78);
     return tab == Tab::Alerts ? OpenHeight : tab == Tab::Power ? 238.0f : tab == Tab::Sites || tab == Tab::Folders || tab == Tab::Updates ? 204.0f : 186.0f;
 }

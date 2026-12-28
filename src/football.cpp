@@ -4,6 +4,7 @@
 #include <winrt/Windows.Data.Json.h>
 #include "football.h"
 #include <winhttp.h>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <deque>
@@ -59,6 +60,7 @@ namespace {
     int wantedTeams = -1;
     unsigned chosen = 0;                // goes up when another club is picked
     bool poked = false;
+    std::atomic<bool> on{ false };
 
     std::wstring ClubFile() { return DataFolder() + L"\\football.txt"; }
 
@@ -100,6 +102,7 @@ namespace {
 
     bool Fetch(const std::wstring& path, JsonObject& into)
     {
+        if (!on) return false;              // switched off meanwhile
         std::string body = Get(path);
         return !body.empty() && JsonObject::TryParse(winrt::hstring(Widen(body)), into);
     }
@@ -402,7 +405,8 @@ namespace {
             unsigned picked;
             int browse;
             {
-                std::lock_guard<std::mutex> held(lock);
+                std::unique_lock<std::mutex> held(lock);
+                wake.wait(held, [] { return on.load(); });
                 now = view;
                 picked = chosen;
                 browse = wantedTeams;
@@ -449,7 +453,7 @@ namespace {
 
                 {
                     std::lock_guard<std::mutex> held(lock);
-                    if (picked == chosen)
+                    if (picked == chosen && on)
                     {
                         now.alerts = view.alerts;
                         now.failed = !ok;
@@ -498,8 +502,9 @@ int Football::View::Soonest() const
     return best;
 }
 
-void Football::Start()
+void Football::Start(bool wanted)
 {
+    on = wanted;
     std::vector<std::wstring> lines;
     if (ReadLines(ClubFile(), lines) && lines.size() >= 4)
     {
@@ -509,6 +514,17 @@ void Football::Start()
         view.alerts = lines[3] == L"1";
     }
     std::thread(Run).detach();
+}
+
+void Football::SetOn(bool wanted)
+{
+    std::lock_guard<std::mutex> held(lock);
+    on = wanted;
+    news.clear();
+    // Fetched afresh, so goals scored while it was off are not told as if they were new.
+    view.competitions.clear();
+    view.loaded = view.failed = false;
+    Poke();
 }
 
 Football::View Football::Now()

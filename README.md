@@ -4,11 +4,11 @@
 
 <h1 align="center">Kento</h1>
 
-<p align="center"><b>Your desktop companion.</b></p>
+<p align="center"><b>A tiny native cat that lives on your desktop and keeps it tidy.</b></p>
 
 <p align="center">
-  A small native status bar for Windows, with a face that watches your pointer,<br>
-  an island that opens from it, phone-style Desktop folders and a scrollable widget.
+  A face that watches your pointer and shows how your PC is doing,<br>
+  and phone-style Desktop folders that really hold what you put in them.
 </p>
 
 <p align="center">
@@ -30,14 +30,19 @@
 
 - [Features](#features)
 - [Download](#download)
-- [Updates](#updates)
-- [Getting started](#getting-started)
-- [The island](#the-island)
-- [Desktop widget](#desktop-widget)
+- [Running it](#running-it)
+- [The face](#the-face)
 - [Folders](#folders)
+- [The island](#the-island)
 - [Alerts](#alerts)
-- [Popup helper](#popup-helper-asus-laptops)
+- [Desktop widget](#desktop-widget)
+- [Claude Code status](#claude-code-status)
+- [Updates](#updates)
+- [Removing Kento](#removing-kento)
+- [How much it uses](#how-much-it-uses)
 - [Privacy](#privacy)
+- [Popup helper (ASUS laptops)](#popup-helper-asus-laptops)
+- [Building it](#building-it)
 - [Project layout](#project-layout)
 - [Credits](#credits)
 - [License](#license)
@@ -46,15 +51,18 @@
 
 | | |
 |---|---|
+| **Face** | A cat at the top of the screen. Its eyes follow the pointer and change with what the PC is doing. Five faces |
+| **Folders** | Phone-style folders on the Desktop that really hold what you put in them |
 | **Top bar** | Date, time, network name, RAM, CPU and battery |
-| **Face** | Eyes that follow the pointer and change with what the PC is doing. Five faces |
-| **Island** | Site checks, Claude Code status, music controls, football scores, a file shelf and settings |
-| **Desktop widget** | A stack of sticky note, league table, results and internet speed |
-| **Folders** | Phone-style folders that really hold what you put in them |
+| **Island** | Opens from the face: a file shelf, music controls and settings |
 | **Alerts** | App and website notifications on the island |
-| **Updates** | Says when a new release is out, and installs it when you say so |
+| **Desktop widget** | A sticky note and internet speed in one stack |
+| **Claude Code status** | A bonus if you use it: see when Claude needs you. One click to connect |
+| **Extras** | Lid, screen and sleep times; football scores and site checks, both off until you switch them on |
 
 Built with plain C++, Win32 and GDI+. No frameworks to install.
+
+**Stable: bug fixes only.** Kento does what it was made for. Ideas for more wait in [`IDEAS.md`](IDEAS.md).
 
 ## Download
 
@@ -62,32 +70,7 @@ Get the zip from the [releases page](https://github.com/BergasBintang/kento-desk
 
 The programs are **not code-signed**, so Windows SmartScreen may block the first run. If you trust the download, choose **More info > Run anyway**, or build it yourself as below.
 
-## Updates
-
-Kento asks GitHub for a newer release shortly after it starts, then once a day. When there is one, the island says so, and a small orange dot stays beside the face. Nothing is installed until you choose **Update and restart**; **Later** leaves it for now.
-
-The **Updates** tile behind the gear has **Check now** and a switch for the automatic check. A release is only installed when it is signed with Kento's own key and the download matches it. Kento must be in the `bin` folder it was unpacked to.
-
-The new files are copied first and swapped in by renaming, so an update that fails or is cut off leaves a Kento that starts. One instant remains: if the power goes between the last two renames, `bin` can hold `Kento.exe.old` but no `Kento.exe`. Rename `Kento.exe.old` to `Kento.exe` and start it.
-
-## Getting started
-
-### Requirements
-
-- Windows 10 or 11 (developed on Windows 11)
-- [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) with the C++ workload and a Windows SDK
-
-### Build
-
-```bat
-build.cmd
-```
-
-The tools are found automatically; otherwise set `VSTOOLS` to their folder. Exit Kento before rebuilding.
-
-`test.cmd` builds and runs the tests in `tests\`. They work in a temporary folder and never touch your Desktop, so Kento can keep running. GitHub runs both on every push.
-
-### Run
+## Running it
 
 ```bat
 bin\Kento.exe
@@ -95,43 +78,13 @@ bin\Kento.exe
 
 The bar docks to the top of the primary screen. The date and time are on the left, the readings on the right (a bolt on the battery means plugged in), and hovering the face in the middle opens the island.
 
-Right-click the tray icon for **Start with Windows**, **Face** and **Exit**. Startup is a sign-in task named `Kento (user)`, which starts sooner than a registry `Run` entry. The task and the folder file type are registered again at every launch, so **after renaming or moving the project folder, run `bin\Kento.exe` once**, and update the Claude Code hook paths below.
+Right-click the tray icon for **Start with Windows**, **Face** and **Exit**. Startup is a sign-in task named `Kento (user)`, which starts sooner than a registry `Run` entry. The task and the folder file type are registered again at every launch, so **after renaming or moving the project folder, run `bin\Kento.exe` once**, and press **Connect again** on the Claude tab if you use it.
 
-### Claude Code status (optional)
-
-Add hooks to `%USERPROFILE%\.claude\settings.json` for `Notification`, `Stop`, `UserPromptSubmit` and `SessionEnd`, each running Kento by its full path:
-
-```json
-{
-  "hooks": {
-    "Stop": [
-      { "hooks": [ { "type": "command", "command": "\"C:/path/to/Kento/bin/Kento.exe\" --claude" } ] }
-    ]
-  }
-}
-```
-
-## The island
+## The face
 
 <p align="center">
-  <img src="docs/football.png" width="360" alt="The island's Football tab">
   <img src="docs/faces.png" width="360" alt="The five faces to choose from">
 </p>
-
-The row has a tab for each thing you check (Sites, Claude, Shelf, Music, Football) and a gear for the settings (Face, Power, Alerts, Folders, Widgets). Click a tile on the gear page to open it; click its name in the row to go back. If the tabs no longer fit, scroll the row with the wheel or touchpad.
-
-- **Sites:** checked once a minute; two misses count as down. Edit `%LOCALAPPDATA%\Kento\sites.txt` (or press **Edit list** in the island: Tab moves, Ctrl+Backspace clears a field, Enter saves, Esc cancels): name, space, address, up to four. Saving applies it at once.
-- **Claude:** what each Claude Code session is doing. Needs the [hooks above](#claude-code-status-optional).
-- **Music:** whatever Windows' media controls report, with its picture, previous, play/pause and next. Asked for only while the tab is open.
-- **Football:** one club's matches in its league and in every cup it is in this season (a button for each): the live or next match and both sides' scorers. It opens on whichever plays next. The table and the results are on the desktop widget. **Change** picks another club from eight leagues. With **Goal alerts** on, the island opens when a goal goes in. From ESPN's public feed, which needs no account but is not officially supported; asked every 15 minutes, and every 30 seconds around a match; which cups, every 6 hours. Endpoint notes: [Public-ESPN-API](https://github.com/ethanwheatthin/Public-ESPN-API). Saved in `%LOCALAPPDATA%\Kento\football.txt`.
-- **Shelf:** drag up to four files onto the eyes; drag them out to copy, or press the cross to remove. Originals are never moved.
-- **Face:** pick the face.
-- **Power:** lid, power button, screen-off and sleep times, separately for battery and charger. It changes the current Windows power plan.
-- **Alerts:** see below.
-- **Folders:** animation, icon grid and corners, plus **New folder**. See below.
-- **Volume, microphone, brightness and keyboard backlight (ASUS):** the keys show a level in the island, and the Windows and ASUS popups are hidden while it does.
-
-### The face
 
 | Expression | When |
 |---|---|
@@ -150,20 +103,6 @@ The row has a tab for each thing you check (Sites, Claude, Shelf, Music, Footbal
 A small crossed mouth means the microphone is off.
 
 Island text with emoji or other scripts (in notifications, names and so on) is shown in colour with Windows' own fonts.
-
-## Desktop widget
-
-<p align="center">
-  <img src="docs/widget.png" width="360" alt="The desktop widget showing a league table">
-</p>
-
-One widget on the Desktop holding a stack, like an iPhone's. Choose what is in it on the island (gear > **Widgets**); with nothing chosen there is no widget.
-
-- It takes whole cells of the Desktop's icon grid, like a folder does. Icons in the way are moved to the nearest free cells, and go back when the widget leaves or is switched off. **Auto arrange icons** must be off.
-- **Scroll** over it to move through the stack. **Drag** it to move it. Drag the bottom-right corner to resize it (170 to 420 units).
-- **Sticky note:** click to type; click elsewhere or press Esc to finish. Saved in `%LOCALAPPDATA%\Kento\note.txt`.
-- **League table** and **Results:** the club chosen on the Football tab. Click a page to move to the next competition; Results starts with all of them together.
-- **Internet speed:** download and upload on the real network cards. **Today** counts only while Kento runs and this page is chosen.
 
 ## Folders
 
@@ -208,6 +147,26 @@ Phone-style folders on the Desktop. What you put in a folder **moves** into it, 
 - If the Desktop is synced by OneDrive, the `.kfolder` files sync but the contents do not, as they are outside it.
 - The file type is registered under `Software\Classes\.kfolder` and `Kento.Folder` (per user, and for the computer for the New menu).
 
+## The island
+
+<p align="center">
+  <img src="docs/football.png" width="360" alt="The island's Football tab, one of the two you can switch on">
+</p>
+
+The row has a tab for each thing you check (Claude, Shelf and Music, plus Sites and Football if you switch them on) and a gear for the settings (Face, Power, Alerts, Folders, Widgets, Updates, Tabs). Click a tile on the gear page to open it; click its name in the row to go back. If the tabs no longer fit, scroll the row with the wheel or touchpad.
+
+- **Music:** whatever Windows' media controls report, with its picture, previous, play/pause and next. Asked for only while the tab is open.
+- **Claude:** what each Claude Code session is doing. See [below](#claude-code-status).
+- **Shelf:** drag up to four files onto the eyes; drag them out to copy, or press the cross to remove. Originals are never moved.
+- **Face:** pick the face.
+- **Alerts:** see below.
+- **Folders:** animation, icon grid and corners, plus **New folder**. See below.
+- **Volume, microphone, brightness and keyboard backlight (ASUS):** the keys show a level in the island, and the Windows and ASUS popups are hidden while it does.
+- **Power:** lid, power button, screen-off and sleep times, separately for battery and charger. It changes the current Windows power plan.
+- **Tabs:** switches for Football and Sites. Off means the tab is hidden, sends no alerts and fetches nothing. Both start off; if you already used them in an older version they stay on.
+- **Football:** one club's matches in its league and in every cup it is in this season (a button for each): the live or next match and both sides' scorers. It opens on whichever plays next. The table and the results are on the desktop widget. **Change** picks another club from eight leagues. With **Goal alerts** on, the island opens when a goal goes in. From ESPN's public feed, which needs no account but is not officially supported; asked every 15 minutes, and every 30 seconds around a match; which cups, every 6 hours. Endpoint notes: [Public-ESPN-API](https://github.com/ethanwheatthin/Public-ESPN-API). Saved in `%LOCALAPPDATA%\Kento\football.txt`.
+- **Sites:** checked once a minute; two misses count as down. Edit `%LOCALAPPDATA%\Kento\sites.txt` (or press **Edit list** in the island: Tab moves, Ctrl+Backspace clears a field, Enter saves, Esc cancels): name, space, address, up to four. Saving applies it at once.
+
 ## Alerts
 
 Notifications from apps and browser websites can appear on the island. The list is alphabetical, grouped by first letter, and scrolls with the mouse wheel or touchpad. Every button shows the current setting.
@@ -224,9 +183,59 @@ Notifications from apps and browser websites can appear on the island. The list 
 - It reads the Windows notification store read-only (`alerts.cpp`). That layout is undocumented, so a Windows update could break it; the island then stays quiet.
 - Settings are in `%LOCALAPPDATA%\Kento\alerts.txt`.
 
-## Popup helper (ASUS laptops)
+## Desktop widget
 
-Hiding the ASUS popups needs `helper\popup-helper.cpp`, a small administrator program. Build, then run `helper\install.ps1` as administrator; `helper\uninstall.ps1` removes it.
+<p align="center">
+  <img src="docs/widget.png" width="360" alt="The desktop widget showing a league table">
+</p>
+
+One widget on the Desktop holding a stack, like an iPhone's. Choose what is in it on the island (gear > **Widgets**); with nothing chosen there is no widget.
+
+- It takes whole cells of the Desktop's icon grid, like a folder does. Icons in the way are moved to the nearest free cells, and go back when the widget leaves or is switched off. **Auto arrange icons** must be off.
+- **Scroll** over it to move through the stack. **Drag** it to move it. Drag the bottom-right corner to resize it (170 to 420 units).
+- **Sticky note:** click to type; click elsewhere or press Esc to finish. Saved in `%LOCALAPPDATA%\Kento\note.txt`.
+- **League table** and **Results** (with Football switched on)**:** the club chosen on the Football tab. Click a page to move to the next competition; Results starts with all of them together.
+- **Internet speed:** download and upload on the real network cards. **Today** counts only while Kento runs and this page is chosen.
+
+## Claude Code status
+
+A bonus for people who use [Claude Code](https://claude.com/claude-code). Open the **Claude** tab on the island and press **Connect**. The tab then shows what each session is doing, and the island opens when Claude needs you or has finished.
+
+- **Connect** adds four hooks (`Notification`, `Stop`, `UserPromptSubmit`, `SessionEnd`) to Claude Code's `settings.json`. Your other hooks and the file's layout stay as they are. If you move Kento, the tab offers **Connect again**.
+- **Disconnect** takes out Kento's own hooks and nothing else.
+- The file as it was before the last change is kept beside it as `settings.json.kento-backup`. A file that is not valid JSON is left alone.
+- Prompts and replies are never stored: only the project, the session's title and what it is waiting for.
+
+## Updates
+
+Kento asks GitHub for a newer release shortly after it starts, then once a day. When there is one, the island says so, and a small orange dot stays beside the face. Nothing is installed until you choose **Update and restart**; **Later** leaves it for now.
+
+The **Updates** tile behind the gear has **Check now** and a switch for the automatic check. A release is only installed when it is signed with Kento's own key and the download matches it. Kento must be in the `bin` folder it was unpacked to.
+
+The new files are copied first and swapped in by renaming, so an update that fails or is cut off leaves a Kento that starts. One instant remains: if the power goes between the last two renames, `bin` can hold `Kento.exe.old` but no `Kento.exe`. Rename `Kento.exe.old` to `Kento.exe` and start it.
+
+## Removing Kento
+
+Your files come first: what is in a Kento folder lives outside the Desktop.
+
+1. With Kento **running**, delete each Kento folder on the Desktop. Wait a few seconds: its contents come back to the Desktop. When `%USERPROFILE%\Kento Folders` is empty, everything is back. A file open in another program follows once it is closed.
+2. If you connected Claude Code, press **Disconnect** on the Claude tab.
+3. Right-click the tray icon, untick **Start with Windows**, then choose **Exit**.
+4. If you installed the popup helper, run `helper\uninstall.ps1` as administrator.
+5. Delete the folder you unpacked Kento to, and `%LOCALAPPDATA%\Kento` (its settings and your sticky note).
+
+What stays is the registration of the folder type, which does nothing without Kento: `.kfolder` and `Kento.Folder` under `HKEY_CURRENT_USER\Software\Classes`, and under `HKEY_LOCAL_MACHINE\Software\Classes` if you used **Add to right-click New**.
+
+## How much it uses
+
+| | Kento 0.3.0 |
+|---|---|
+| Memory of its own (private working set) | 20 MB |
+| Memory including what it shares with other programs (working set) | 75 MB |
+| Processor | 3.2% of one core, 0.4% of the whole processor |
+| Program size | 0.9 MB |
+
+Measured on 28 December 2026 on a Ryzen 3 7320U (8 threads) with Windows 11, over 67 seconds of ordinary use with the island closed, soon after starting. Football, Sites and the widget settings were those of a real user, with Football and Sites on. Memory is the average of 11 readings of Windows' own counters; processor time is what Windows charged to `Kento.exe`. One PC and one run, so take it as a rough size.
 
 ## Privacy
 
@@ -235,10 +244,27 @@ Kento has no telemetry. It keeps its settings in `%LOCALAPPDATA%\Kento`.
 It goes online only to:
 
 - look for a new release of Kento (can be turned off on the Updates page)
-- check the sites you list, once a minute
-- fetch football scores from `site.api.espn.com`, once you have chosen a club
+- check the sites you list, once a minute, if you switched Sites on
+- fetch football scores from `site.api.espn.com`, if you switched Football on and chose a club
 
 On your PC it reads the Windows notification store (read-only, for alerts) and what Windows reports as playing. The music's picture is read only while the Music tab is open.
+
+## Popup helper (ASUS laptops)
+
+Hiding the ASUS popups needs `helper\popup-helper.cpp`, a small administrator program. Build, then run `helper\install.ps1` as administrator; `helper\uninstall.ps1` removes it.
+
+## Building it
+
+- Windows 10 or 11 (developed on Windows 11)
+- [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) with the C++ workload and a Windows SDK
+
+```bat
+build.cmd
+```
+
+The tools are found automatically; otherwise set `VSTOOLS` to their folder. Exit Kento before rebuilding.
+
+`test.cmd` builds and runs the tests in `tests\`. They work in a temporary folder and never touch your Desktop, so Kento can keep running. GitHub runs both on every push.
 
 ## Project layout
 
@@ -252,11 +278,12 @@ C++, Win32 and GDI+, in `src\`:
 - `widgets.cpp` the desktop widget's window and pages; `space.cpp` its room on the icon grid.
 - `island_football.cpp` and `football.cpp` the club; `island_music.cpp` the Music tab, `media.cpp` what is playing.
 - `claude.cpp`, `sites.cpp` (with `watch.h`) Claude Code notes, site checks and drop shelf; `editor.cpp` the site list editor.
+- `tabs.cpp` which of the optional tabs are on; `claude_setup.cpp` Connect and Disconnect for Claude Code.
 - `system.cpp`, `power.cpp` readings and power settings.
 - `shapes.cpp`, `icons.cpp`, `faces.cpp`, `fonts.cpp` drawing; `richtext.cpp` emoji and other scripts (DirectWrite).
 - `kento.ico` the app icon (the cat face).
 
-The tests are in `tests\`: `folders_test.cpp`, `update_test.cpp` and what they share, `harness.h`.
+The tests are in `tests\`: `folders_test.cpp`, `update_test.cpp`, `claude_setup_test.cpp`, `tabs_test.cpp` and what they share, `harness.h`.
 
 ## Credits
 

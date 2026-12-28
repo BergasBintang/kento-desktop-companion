@@ -35,11 +35,11 @@ private:
 
     // The row holds the tabs up to Settings, the gear; the ones after it are pages behind the gear.
     // A new thing to check goes before Settings, a new settings page at the end.
-    enum class Tab { Sites, Claude, Shelf, Music, Football, Settings, Face, Power, Alerts, Folders, Widgets, Updates };
+    enum class Tab { Sites, Claude, Shelf, Music, Football, Settings, Face, Power, Alerts, Folders, Widgets, Updates, Tabs };
     static const int Gear = (int)Tab::Settings;
     static const int StripCount = Gear + 1;
-    static const int PageCount = (int)Tab::Updates - Gear;
-    static const int PagesPerRow = 3;
+    static const int PageCount = (int)Tab::Tabs - Gear;
+    static const int PagesPerRow = 4;
     static const int AlertRows = 5;
     enum class Mood { Calm, Happy, Worried, Busy, Sleepy, Alert, Love, Surprised, Dizzy, Sad, Vibing, Yawning };
 
@@ -70,7 +70,7 @@ private:
     Mood mood = Mood::Calm;
 
     // Contents.
-    Tab tab = Tab::Sites;
+    Tab tab = Tab::Claude;
     int pointed = -1;                   // tab under the pointer
     bool editing = false;
     SiteDraft draft;
@@ -94,6 +94,7 @@ private:
     long long rules[PowerRuleCount] = {};
     bool onBattery = false;             // which side of the Power tab is shown
     std::wstring powerWarning;
+    std::wstring claudeWarning;
 
     // Volume, microphone and brightness, shown in place of the Windows popup.
     Audio audio;
@@ -130,6 +131,7 @@ private:
     void Step();
     bool SlideTabs(float seconds);
     void Select(Tab next);
+    bool Shown(int i) const;            // false for a tab that was left out
     bool ScrollTabs(POINT at, int wheel);
     void Listen();
     void Announce(const News& news);
@@ -174,6 +176,12 @@ private:
     Rect FolderButton(bool menu) const;
     void DrawFolders(Graphics& g, int alpha);
     void ClickFolders(POINT at);
+    Rect TabSwitch(int row) const;
+    void DrawTabChoices(Graphics& g, int alpha);
+    void ClickTabChoices(POINT at);
+    Rect ConnectButton() const;
+    Rect DisconnectButton() const;
+    void ClickSessions(POINT at);
     Rect WidgetChoice(int kind) const;
     void DrawWidgets(Graphics& g, int alpha);
     void ClickWidgets(POINT at);

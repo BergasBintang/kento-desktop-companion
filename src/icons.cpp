@@ -184,6 +184,12 @@ void Draw::Icon(Graphics& g, const Segment& s, float x, float middle, float scal
         Rounded(g, pen, 13, 3, 8, 8, 2);
         Rounded(g, pen, 3, 13, 18, 8, 2);
         break;
+    case L'\uE8A9': // tabs: two switches
+        Rounded(g, pen, 3, 3, 18, 8, 4);
+        g.DrawEllipse(&pen, 14.5f, 5.5f, 3.0f, 3.0f);
+        Rounded(g, pen, 3, 13, 18, 8, 4);
+        g.DrawEllipse(&pen, 6.5f, 15.5f, 3.0f, 3.0f);
+        break;
     case L'\uE713': // settings: a gear
     {
         PointF teeth[32];

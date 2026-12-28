@@ -2,6 +2,9 @@
 #include "island.h"
 #include "widgets.h"
 #include "update.h"
+#include "claude_setup.h"
+#include "football.h"
+#include "tabs.h"
 #include <cmath>
 #include <shlwapi.h>
 
@@ -17,6 +20,7 @@ namespace {
         { L"Folders", L'\uE8B7', 44 },
         { L"Widgets", L'\uE80A', 48 },
         { L"Updates", L'\uE895', 48 },
+        { L"Tabs", L'\uE8A9', 28 },
     };
 }
 
@@ -48,7 +52,8 @@ float Island::TabWidth(int i) const
 float Island::TabStart(int i) const
 {
     float x = 0;
-    for (int before = 0; before < i; before++) x += TabWidth(before) + 4;
+    for (int before = 0; before < i; before++)
+        if (Shown(before)) x += TabWidth(before) + 4;
     return x;
 }
 
@@ -68,7 +73,7 @@ int Island::TabAt(POINT at) const
     if (TabButton(Gear).Contains(at.x, at.y)) return Gear;
     if (!Box(0, 44, StripRoom(), 26).Contains(at.x, at.y)) return -1; // scrolled out of sight
     for (int i = 0; i < Gear; i++)
-        if (TabButton(i).Contains(at.x, at.y)) return i;
+        if (Shown(i) && TabButton(i).Contains(at.x, at.y)) return i;
     return -1;
 }
 
@@ -181,6 +186,7 @@ void Island::DrawOpen(Graphics& g, const RectF& shape, int alpha)
         case Tab::Folders: DrawFolders(g, alpha); break;
         case Tab::Widgets: DrawWidgets(g, alpha); break;
         case Tab::Updates: DrawUpdates(g, alpha); break;
+        case Tab::Tabs: DrawTabChoices(g, alpha); break;
         }
     }
     g.ResetClip();
@@ -200,7 +206,8 @@ void Island::DrawTabs(Graphics& g, int alpha)
 {
     GraphicsState saved = g.Save();
     g.SetClip(Box(0, 44, StripRoom(), 26), CombineModeIntersect);
-    for (int i = 0; i < Gear; i++) DrawTab(g, i, alpha);
+    for (int i = 0; i < Gear; i++)
+        if (Shown(i)) DrawTab(g, i, alpha);
     g.Restore(saved);
     DrawTab(g, Gear, alpha);
 }
@@ -271,6 +278,9 @@ void Island::DrawSites(Graphics& g, int alpha)
         Text(g, site.up < 0 ? L"checking" : site.up ? L"online" : L"down", 11, false,
              RectF(left + 200 * u, y, width - 200 * u, 20 * u), (int)(alpha * 0.6f), StringAlignmentFar);
     }
+    if (sites.empty())
+        Text(g, L"Add the sites to keep an eye on", 12, false, RectF(left, 102 * u, width, 40 * u), (int)(alpha * 0.5f),
+             StringAlignmentCenter);
     Text(g, L"Edit list", 11, true, AsFloat(EditButton()), (int)(alpha * 0.8f), StringAlignmentFar);
 }
 
@@ -336,12 +346,47 @@ void Island::DrawInput(Graphics& g, int index, const Rect& box, int alpha)
     g.Restore(saved);
 }
 
+Rect Island::ConnectButton() const { return Box(Inner / 2 - 60, 130, 120, 26); }
+Rect Island::DisconnectButton() const { return Box(Inner - 72, 162, 72, 16); }
+
+void Island::ClickSessions(POINT at)
+{
+    ClaudeSetup::State now = ClaudeSetup::Now();
+    bool offered = sessions.empty() && (now == ClaudeSetup::State::Off || now == ClaudeSetup::State::Moved);
+    bool ok = true;
+    if (offered && ConnectButton().Contains(at.x, at.y)) ok = ClaudeSetup::Connect();
+    else if (now == ClaudeSetup::State::On && DisconnectButton().Contains(at.x, at.y)) ok = ClaudeSetup::Disconnect();
+    else return;
+    claudeWarning = ok ? L"" : L"Could not change the settings";
+    Render();
+}
+
 void Island::DrawSessions(Graphics& g, int alpha)
 {
     float u = scale, left = PanelLeft(), width = Inner * u;
+    ClaudeSetup::State setup = ClaudeSetup::Now();
     if (sessions.empty())
-        Text(g, L"Nothing to report yet", 12, false, RectF(left, 92 * u, width, 40 * u), (int)(alpha * 0.5f),
-             StringAlignmentCenter);
+    {
+        const wchar_t* text = L"Nothing to report yet";
+        const wchar_t* button = nullptr;
+        switch (setup)
+        {
+        case ClaudeSetup::State::Off: text = L"See here when Claude Code needs you"; button = L"Connect"; break;
+        case ClaudeSetup::State::Moved: text = L"Kento has moved since it was connected"; button = L"Connect again"; break;
+        case ClaudeSetup::State::Missing: text = L"Claude Code was not found on this PC"; break;
+        case ClaudeSetup::State::Broken: text = L"Claude Code's settings.json could not be read"; break;
+        case ClaudeSetup::State::On: break;
+        }
+        Text(g, text, 12, false, RectF(left, 92 * u, width, 30 * u), (int)(alpha * (button ? 0.8f : 0.5f)), StringAlignmentCenter);
+        if (button)
+        {
+            Fill(g, ConnectButton(), 12, Fade(Palette::Cream, alpha));
+            Text(g, button, 11, true, AsFloat(ConnectButton()), alpha, StringAlignmentCenter, Palette::Body);
+        }
+    }
+    if (setup == ClaudeSetup::State::On)
+        Text(g, L"Disconnect", 10, false, AsFloat(DisconnectButton()), (int)(alpha * 0.5f), StringAlignmentFar);
+    Text(g, claudeWarning, 10, false, RectF(left, 162 * u, width - 76 * u, 16 * u), alpha, StringAlignmentNear, Palette::Alarm);
     for (size_t i = 0; i < sessions.size(); i++)
     {
         const ClaudeSession& s = sessions[i];
@@ -539,13 +584,48 @@ void Island::ClickFolders(POINT at)
     Render();
 }
 
+Rect Island::TabSwitch(int row) const { return Box(Inner - 66, 84.0f + row * 30, 66, 22); }
+
+// The tabs that can be left out.
+void Island::DrawTabChoices(Graphics& g, int alpha)
+{
+    const wchar_t* names[] = { L"Football", L"Sites" };
+    bool on[] = { Tabs::Football(), Tabs::Sites() };
+    for (int row = 0; row < 2; row++)
+    {
+        Rect button = TabSwitch(row);
+        Text(g, names[row], 11.5f, false, AsFloat(Box(0, 84.0f + row * 30, 160, 22)), alpha, StringAlignmentNear);
+        Fill(g, button, 10, Fade(Palette::Cream, on[row] ? alpha : alpha / 14));
+        Text(g, on[row] ? L"On" : L"Off", 10, true, AsFloat(button), (int)(alpha * (on[row] ? 1 : 0.7f)), StringAlignmentCenter,
+             on[row] ? Palette::Body : Palette::Cream);
+    }
+    Text(g, L"Off: hidden, no alerts, and nothing is fetched", 9.5f, false, AsFloat(Box(0, 150, Inner, 16)), (int)(alpha * 0.55f),
+         StringAlignmentCenter);
+}
+
+void Island::ClickTabChoices(POINT at)
+{
+    if (TabSwitch(0).Contains(at.x, at.y))
+    {
+        Tabs::SetFootball(!Tabs::Football());
+        Football::SetOn(Tabs::Football());
+        Widgets::Refresh();
+    }
+    if (TabSwitch(1).Contains(at.x, at.y))
+    {
+        Tabs::SetSites(!Tabs::Sites());
+        pulse.SetOn(Tabs::Sites());
+    }
+    Render();
+}
+
 Rect Island::WidgetChoice(int kind) const { return Box(Inner - 66, 80.0f + kind * 28, 66, 22); }
 
 // What the desktop widget holds. With nothing on there is no widget.
 void Island::DrawWidgets(Graphics& g, int alpha)
 {
     float u = scale, left = PanelLeft();
-    for (int i = 0; i < Widgets::Count; i++)
+    for (int i = 0; i < Widgets::Offered(); i++)
     {
         bool on = Widgets::Chosen(i);
         Text(g, Widgets::Names[i], 11.5f, false, RectF(left, (80 + i * 28.0f) * u, 160 * u, 22 * u), alpha,
@@ -556,13 +636,13 @@ void Island::DrawWidgets(Graphics& g, int alpha)
     }
     bool blocked = Widgets::Blocked();
     Text(g, blocked ? L"Turn off Auto arrange icons (Desktop > View)" : L"Drag to move, corner to resize, scroll to switch",
-         9.5f, false, AsFloat(Box(0, 82.0f + Widgets::Count * 28, Inner, 16)), (int)(alpha * (blocked ? 1 : 0.55f)), StringAlignmentCenter,
+         9.5f, false, AsFloat(Box(0, 82.0f + Widgets::Offered() * 28, Inner, 16)), (int)(alpha * (blocked ? 1 : 0.55f)), StringAlignmentCenter,
          blocked ? Palette::Amber : Palette::Cream);
 }
 
 void Island::ClickWidgets(POINT at)
 {
-    for (int i = 0; i < Widgets::Count; i++)
+    for (int i = 0; i < Widgets::Offered(); i++)
         if (WidgetChoice(i).Contains(at.x, at.y)) Widgets::Choose(i, !Widgets::Chosen(i));
     Render();
 }

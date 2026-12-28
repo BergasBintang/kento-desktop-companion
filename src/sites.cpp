@@ -11,7 +11,7 @@ struct SitePulse::State
 {
     std::mutex lock;
     std::condition_variable wake;
-    bool reloaded = false;
+    bool reloaded = false, on = false;
     std::vector<Site> sites;
     std::deque<News> news;
     unsigned long long loaded = 0;      // write time of the list that was read
@@ -53,16 +53,10 @@ namespace {
 
 std::wstring SitePulse::ListFile() { return DataFolder() + L"\\sites.txt"; }
 
-void SitePulse::Start()
+void SitePulse::Start(bool on)
 {
-    if (!Exists(ListFile()))
-    {
-        EnsureDataFolder();
-        WriteLines(ListFile(), {
-            L"example https://example.com",
-        });
-    }
     state = std::make_shared<State>();
+    state->on = on;
     ReloadIfSaved();
     state->reloaded = false;
 
@@ -75,6 +69,7 @@ void SitePulse::Start()
             {
                 std::unique_lock<std::mutex> hold(s->lock);
                 s->wake.wait_for(hold, pause, [&] { return s->reloaded; });
+                s->wake.wait(hold, [&] { return s->on; });
                 s->reloaded = false;
                 sites = s->sites;
             }
@@ -82,8 +77,13 @@ void SitePulse::Start()
             for (const Site& site : sites)
             {
                 if (!NetworkAvailable()) break; // our problem, not the site's
+                {
+                    std::lock_guard<std::mutex> hold(s->lock);
+                    if (!s->on) break;
+                }
                 bool ok = Reachable(site.url);
                 std::lock_guard<std::mutex> hold(s->lock);
+                if (!s->on) break;
                 for (Site& current : s->sites)
                 {
                     if (current.url != site.url) continue;
@@ -97,6 +97,18 @@ void SitePulse::Start()
             }
         }
     }).detach();
+}
+
+void SitePulse::SetOn(bool on)
+{
+    {
+        std::lock_guard<std::mutex> hold(state->lock);
+        state->on = on;
+        state->news.clear();
+        for (Site& site : state->sites) { site.up = -1; site.failures = 0; }
+        state->reloaded = on;           // look at once
+    }
+    state->wake.notify_all();
 }
 
 std::vector<Site> SitePulse::Sites() const
