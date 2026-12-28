@@ -1,0 +1,24 @@
+#include "../src/version.h"
+
+// Shown in the program's file properties. Code signing needs the product name and version to match Kento.exe.
+1 VERSIONINFO
+FILEVERSION KENTO_MAJOR,KENTO_MINOR,KENTO_PATCH,0
+PRODUCTVERSION KENTO_MAJOR,KENTO_MINOR,KENTO_PATCH,0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Kento popup helper"
+            VALUE "ProductName", "Kento"
+            VALUE "FileVersion", KENTO_VERSION
+            VALUE "ProductVersion", KENTO_VERSION
+            VALUE "OriginalFilename", "KentoHelper.exe"
+            VALUE "LegalCopyright", "MIT License"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

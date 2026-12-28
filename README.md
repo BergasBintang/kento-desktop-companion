@@ -82,7 +82,7 @@ It all comes from being annoyed. Windows has no top bar. Checking RAM and CPU me
 
 ## Download
 
-Get the zip from the [releases page](https://github.com/BergasBintang/kento-desktop-companion/releases), unpack it to a folder you will keep, and run `bin\Kento.exe`. Its SHA-256 checksum is attached next to it.
+Get the zip from the [releases page](https://github.com/BergasBintang/kento-desktop-companion/releases), unpack it to a folder you will keep, and run `bin\Kento.exe`. Its SHA-256 checksum is attached next to it. See the [Code signing policy](#code-signing-policy).
 
 The programs are **not code-signed**, so Windows SmartScreen may block the first run. If you trust the download, choose **More info > Run anyway**, or build it yourself as below.
 
