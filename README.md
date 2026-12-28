@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/BergasBintang/kento-desktop-companion/actions/workflows/build.yml"><img src="https://github.com/BergasBintang/kento-desktop-companion/actions/workflows/build.yml/badge.svg" alt="Build and tests"></a>
   <a href="https://github.com/BergasBintang/kento-desktop-companion/releases"><img src="https://img.shields.io/github/v/release/BergasBintang/kento-desktop-companion?include_prereleases" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 and 11">
@@ -67,6 +68,8 @@ Kento asks GitHub for a newer release shortly after it starts, then once a day. 
 
 The **Updates** tile behind the gear has **Check now** and a switch for the automatic check. A release is only installed when it is signed with Kento's own key and the download matches it. Kento must be in the `bin` folder it was unpacked to.
 
+The new files are copied first and swapped in by renaming, so an update that fails or is cut off leaves a Kento that starts. One instant remains: if the power goes between the last two renames, `bin` can hold `Kento.exe.old` but no `Kento.exe`. Rename `Kento.exe.old` to `Kento.exe` and start it.
+
 ## Getting started
 
 ### Requirements
@@ -81,6 +84,8 @@ build.cmd
 ```
 
 The tools are found automatically; otherwise set `VSTOOLS` to their folder. Exit Kento before rebuilding.
+
+`test.cmd` builds and runs the tests in `tests\`. They work in a temporary folder and never touch your Desktop, so Kento can keep running. GitHub runs both on every push.
 
 ### Run
 
@@ -179,7 +184,7 @@ Phone-style folders on the Desktop. What you put in a folder **moves** into it, 
 | Take something out | Drag it to the Desktop, or right-click > **Move to Desktop** |
 | Rename | Click the name at the top (or F2), type, Enter. Esc cancels. Renaming the Desktop icon works too |
 | Rename something inside | Right-click > **Rename**, type under the icon, Enter. Esc cancels. It keeps its place |
-| Remove a folder | Delete it. Its contents come back to the Desktop |
+| Remove a folder | Delete it. Its contents come back to the Desktop. A file open in another program follows once it is closed |
 
 - Only things on the Desktop, or in another Kento folder, are accepted. A folder cannot go inside a folder.
 - The right-click menu inside a folder (Open, Rename, Move to Desktop) is Kento's own. The Desktop's menu is Windows'.
@@ -250,6 +255,8 @@ C++, Win32 and GDI+, in `src\`:
 - `system.cpp`, `power.cpp` readings and power settings.
 - `shapes.cpp`, `icons.cpp`, `faces.cpp`, `fonts.cpp` drawing; `richtext.cpp` emoji and other scripts (DirectWrite).
 - `kento.ico` the app icon (the cat face).
+
+The tests are in `tests\`: `folders_test.cpp`, `update_test.cpp` and what they share, `harness.h`.
 
 ## Credits
 

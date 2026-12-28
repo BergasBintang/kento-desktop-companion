@@ -15,7 +15,8 @@ namespace Folders {
     void Reorder(const std::wstring& id, const std::wstring& path, size_t before);
     void Rename(const std::wstring& id, const std::wstring& path, const std::wstring& name); // keeps its place
     bool Accepts(const std::vector<std::wstring>& paths);
-    void MoveInto(const std::wstring& directory, const std::vector<std::wstring>& paths, HWND owner);
+    void MoveInto(const std::wstring& directory, const std::vector<std::wstring>& paths, HWND owner,
+                  bool quiet = false);             // quiet: no messages from Windows, what cannot move stays
     Bitmap* Picture(const std::wstring& path, int size); // the caller deletes it; may be null
     void Scan();                                   // new folders, changed contents, deleted folders
     HWND Controller();

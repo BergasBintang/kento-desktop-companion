@@ -204,8 +204,21 @@ namespace {
     };
     const int Programs = 2, FileCount = _countof(Files);
 
-    // Puts the new files in place. A running program cannot be overwritten but can be renamed,
-    // so each old file is set aside first, and put back if anything goes wrong.
+    // Copies a file and sees it safely onto the disk.
+    bool CopyWhole(const std::wstring& from, const std::wstring& to)
+    {
+        if (!CopyFileW(from.c_str(), to.c_str(), FALSE)) return false;
+        HANDLE file = CreateFileW(to.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (file == INVALID_HANDLE_VALUE) return false;
+        bool safe = FlushFileBuffers(file) != FALSE;
+        CloseHandle(file);
+        return safe;
+    }
+
+    // Puts the new files in place. Being cut off (a power cut, say) must leave a Kento that starts, so
+    // everything slow comes first: each new file is copied beside the old one as ".new". Then they are
+    // swapped by renaming, Kento.exe last. A running program cannot be overwritten but can be renamed,
+    // so the old file becomes ".old", and is put back if anything goes wrong.
     bool Replace(const std::wstring& staging, const std::wstring& root)
     {
         int count = Exists(root + L"\\.git") ? Programs : FileCount;
@@ -214,23 +227,24 @@ namespace {
 
         CreateDirectoryW((root + L"\\helper").c_str(), nullptr);
         CreateDirectoryW((root + L"\\fonts").c_str(), nullptr);
-        int done = 0;
-        bool aside[FileCount] = {};
-        for (; done < count; done++)
+        auto target = [&root](int i) { return root + L"\\" + Files[i]; };
+        bool good = true, aside[FileCount] = {}, placed[FileCount] = {};
+        for (int i = 0; good && i < count; i++) good = CopyWhole(staging + L"\\" + Files[i], target(i) + L".new");
+        for (int i = count - 1; good && i >= 0; i--)
         {
-            std::wstring target = root + L"\\" + Files[done], old = target + L".old";
-            if (Exists(target))
-            {
-                if (!MoveFileExW(target.c_str(), old.c_str(), MOVEFILE_REPLACE_EXISTING)) break;
-                aside[done] = true;
-            }
-            if (!CopyFileW((staging + L"\\" + Files[done]).c_str(), target.c_str(), FALSE)) { done++; break; }
-            if (done == count - 1) return true;
+            if (Exists(target(i)))
+                good = aside[i] = MoveFileExW(target(i).c_str(), (target(i) + L".old").c_str(),
+                                              MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
+            if (good)
+                good = placed[i] = MoveFileExW((target(i) + L".new").c_str(), target(i).c_str(), MOVEFILE_WRITE_THROUGH) != FALSE;
         }
-        for (int i = std::min(done, count - 1); i >= 0; i--)
+        if (good) return true;
+
+        for (int i = 0; i < count; i++)
         {
-            std::wstring target = root + L"\\" + Files[i];
-            if (aside[i]) MoveFileExW((target + L".old").c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING);
+            if (aside[i]) MoveFileExW((target(i) + L".old").c_str(), target(i).c_str(), MOVEFILE_REPLACE_EXISTING);
+            else if (placed[i]) DeleteFileW(target(i).c_str()); // there was none before
+            DeleteFileW((target(i) + L".new").c_str());
         }
         return false;
     }

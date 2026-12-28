@@ -1,0 +1,31 @@
+# Builds Kento and runs its tests. Nothing is signed or released here.
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: cmd
+        run: call build.cmd
+      # The full-disk tests fill a disk of their own.
+      - name: Make a small disk
+        shell: pwsh
+        run: |
+          $disk = Join-Path $env:RUNNER_TEMP 'small.vhd'
+          "create vdisk file=`"$disk`" maximum=40 type=fixed", "select vdisk file=`"$disk`"", 'attach vdisk',
+            'create partition primary', 'format fs=ntfs quick label=small', 'assign letter=S' |
+            Set-Content "$env:RUNNER_TEMP\disk.txt" -Encoding ascii
+          diskpart /s "$env:RUNNER_TEMP\disk.txt"
+          if (-not (Test-Path 'S:\')) { throw 'The small disk was not made' }
+          'KENTO_SMALL_DISK=S:' | Add-Content $env:GITHUB_ENV
+      - name: Test
+        shell: cmd
+        run: call test.cmd

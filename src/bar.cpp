@@ -296,7 +296,8 @@ namespace {
         }
     };
 
-    // Files an update set aside, which could not be deleted while they were in use.
+    // Files an update set aside, which could not be deleted while they were in use, and new ones that
+    // never got their place because the update was cut off.
     void RemoveReplaced()
     {
         std::wstring root = ProgramPath();
@@ -304,7 +305,7 @@ namespace {
         root = root.substr(0, root.find_last_of(L'\\'));
         for (const wchar_t* name : { L"bin\\Kento.exe", L"bin\\KentoHelper.exe", L"helper\\install.ps1", L"helper\\uninstall.ps1",
                                      L"README.md", L"LICENSE", L"THIRD-PARTY-NOTICES.txt", L"fonts\\OFL.txt" })
-            DeleteFileW((root + L"\\" + name + L".old").c_str());
+            for (const wchar_t* ending : { L".old", L".new" }) DeleteFileW((root + L"\\" + name + ending).c_str());
     }
 
     // True only for the "run as administrator" half of a split account, so this cannot loop

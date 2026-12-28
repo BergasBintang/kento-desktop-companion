@@ -1,5 +1,5 @@
 // Folders on disk. A folder is "Name.kfolder" on the Desktop: an ordinary .ico picture of what
-// is inside, with the folder's id after it. The contents live in "Kento Folders\<id>" in your
+// is inside, with the folder's id near the start and again at the end. The contents live in "Kento Folders\<id>" in your
 // user folder. Nothing is ever overwritten or deleted: taking a folder off the Desktop puts
 // its contents back there.
 #include "folders_internal.h"
@@ -14,8 +14,12 @@ namespace {
 
     Folders::Look look;
     HWND controller = nullptr;
-    std::map<std::wstring, unsigned long long> drawn;  // id -> what its icon was last drawn from
+    std::map<std::wstring, unsigned long long> drawn;  // file -> what its icon was last drawn from
     std::map<std::wstring, int> missing;               // id -> scans without a file on the Desktop
+    // A deleted folder with something in it that would not move back, as it is open elsewhere.
+    struct Retry { ULONGLONG at, wait; };
+    std::map<std::wstring, Retry> retries;             // id -> when to try again
+    const ULONGLONG FirstWait = 15000, LongestWait = 10 * 60000;
 
     std::wstring SettingsFile() { return DataFolder() + L"\\folders.txt"; }
     std::wstring OrderFile(const std::wstring& id) { return DataFolder() + L"\\folders\\" + id + L".order"; }
@@ -74,11 +78,14 @@ namespace {
 
     std::wstring IdIn(const std::string& bytes)
     {
-        size_t at = bytes.rfind(Marker);
-        if (at == std::string::npos) return L"";
-        std::wstring id;
-        for (size_t i = at + sizeof Marker - 1; i < bytes.size() && isxdigit((unsigned char)bytes[i]); i++) id += (wchar_t)bytes[i];
-        return id.size() == 16 ? id : L"";
+        // The last whole one: a write that was cut off can leave half of one at the end.
+        for (size_t at = bytes.rfind(Marker); at != std::string::npos; at = at ? bytes.rfind(Marker, at - 1) : std::string::npos)
+        {
+            std::wstring id;
+            for (size_t i = at + sizeof Marker - 1; i < bytes.size() && isxdigit((unsigned char)bytes[i]); i++) id += (wchar_t)bytes[i];
+            if (id.size() == 16) return id;
+        }
+        return L"";
     }
 
     // ---- The icon ------------------------------------------------------------------------------
@@ -103,8 +110,9 @@ namespace {
         return bytes;
     }
 
-    // A rounded tile holding a small grid of the first things inside.
-    std::string Icon(const std::vector<Bitmap*>& pictures)
+    // A rounded tile holding a small grid of the first things inside. The note goes between the list
+    // of pictures and the pictures; start becomes the length up to and including it.
+    std::string Icon(const std::vector<Bitmap*>& pictures, const std::string& note, size_t& start)
     {
         const int sizes[] = { 256, 64, 48, 32, 24, 16 };
         std::vector<std::string> images;
@@ -146,7 +154,8 @@ namespace {
         auto put = [&](unsigned value, int bytes) { for (int i = 0; i < bytes; i++) ico += (char)((value >> (8 * i)) & 0xFF); };
         int count = (int)images.size();
         put(0, 2); put(1, 2); put(count, 2);
-        unsigned offset = 6 + 16 * count;
+        start = 6 + 16 * count + note.size();
+        unsigned offset = (unsigned)start;
         for (int i = 0; i < count; i++)
         {
             put(sizes[i] & 0xFF, 1); put(sizes[i] & 0xFF, 1); put(0, 2);
@@ -154,24 +163,29 @@ namespace {
             put((unsigned)images[i].size(), 4); put(offset, 4);
             offset += (unsigned)images[i].size();
         }
+        ico += note;
         for (const std::string& image : images) ico += image;
         return ico;
     }
 
-    // Written in place, so the icon keeps its spot on the Desktop.
+    // Written in place, so the icon keeps its spot on the Desktop. Without its id a folder would lose its
+    // contents, so the id is safely on the disk before the pictures are written. It is repeated at the
+    // end, where Kento 0.2.2 and older look for it.
     bool WriteIconFile(const std::wstring& file, const std::wstring& id, const std::vector<std::wstring>& items)
     {
         std::vector<Bitmap*> pictures;
         for (size_t i = 0; i < items.size() && i < 9; i++) pictures.push_back(Folders::Picture(items[i], 96));
-        std::string bytes = Icon(pictures);
+        std::string note = id.empty() ? "" : Marker + Narrow(id) + "\n";
+        size_t start = 0;
+        std::string bytes = Icon(pictures, note, start) + note;
         for (Bitmap* picture : pictures) delete picture;
-        if (!id.empty()) bytes += Marker + Narrow(id) + "\n";
 
         HANDLE handle = CreateFileW(file.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, OPEN_ALWAYS, 0, nullptr);
         if (handle == INVALID_HANDLE_VALUE) return false;
-        DWORD written = 0;
-        bool ok = WriteFile(handle, bytes.data(), (DWORD)bytes.size(), &written, nullptr) && written == bytes.size();
-        SetEndOfFile(handle);
+        DWORD first = 0, rest = 0, left = (DWORD)(bytes.size() - start);
+        bool ok = WriteFile(handle, bytes.data(), (DWORD)start, &first, nullptr) && first == start && FlushFileBuffers(handle) &&
+                  WriteFile(handle, bytes.data() + start, left, &rest, nullptr) && rest == left;
+        if (ok) SetEndOfFile(handle);
         CloseHandle(handle);
         // Explorer keeps its own copy of the icon until told firmly (as Prysm Folder does).
         for (UINT flags : { (UINT)GIL_PERINSTANCE, 0u })
@@ -193,9 +207,9 @@ namespace {
         return id;
     }
 
-    unsigned long long Signature(const std::wstring& file, const std::vector<std::wstring>& items)
+    unsigned long long Signature(const std::wstring& id, const std::vector<std::wstring>& items)
     {
-        std::wstring text = file + L"|" + std::to_wstring(look.grid) + (look.rounded ? L"r" : L"s");
+        std::wstring text = id + L"|" + std::to_wstring(look.grid) + (look.rounded ? L"r" : L"s");
         for (const std::wstring& item : items) text += L"|" + item;
         return std::hash<std::wstring>()(text);
     }
@@ -378,7 +392,7 @@ bool Folders::Accepts(const std::vector<std::wstring>& paths)
     return !paths.empty();
 }
 
-void Folders::MoveInto(const std::wstring& directory, const std::vector<std::wstring>& paths, HWND owner)
+void Folders::MoveInto(const std::wstring& directory, const std::vector<std::wstring>& paths, HWND owner, bool quiet)
 {
     SHCreateDirectoryExW(nullptr, directory.c_str(), nullptr);
     IFileOperation* operation = nullptr;
@@ -388,7 +402,8 @@ void Folders::MoveInto(const std::wstring& directory, const std::vector<std::wst
     {
         operation->SetOwnerWindow(owner);
         // A name already taken gets a number; Windows asks first where it needs permission.
-        operation->SetOperationFlags(FOF_NOCONFIRMATION | FOF_RENAMEONCOLLISION | FOF_NOCONFIRMMKDIR | FOFX_SHOWELEVATIONPROMPT);
+        operation->SetOperationFlags(FOF_NOCONFIRMATION | FOF_RENAMEONCOLLISION | FOF_NOCONFIRMMKDIR |
+                                     (quiet ? FOF_SILENT | FOF_NOERRORUI : FOFX_SHOWELEVATIONPROMPT));
         for (const std::wstring& path : paths)
         {
             if (_wcsicmp(Parent(path).c_str(), directory.c_str()) == 0) continue;
@@ -454,6 +469,7 @@ Bitmap* Folders::Picture(const std::wstring& path, int size)
 void Folders::Scan()
 {
     std::vector<std::wstring> present;
+    std::map<std::wstring, unsigned long long> now; // replaces drawn, so files that are gone are forgotten
     bool sure = true; // false when something could not be read, so nothing counts as deleted
     for (bool shared : { false, true })
     {
@@ -469,13 +485,19 @@ void Folders::Scan()
             bool fresh = id.empty();
             if (fresh) id = NewId(); // made by New > Kento Folder, which copies an empty one
             std::vector<std::wstring> items = Items(id);
-            unsigned long long signature = Signature(file, items);
-            if (fresh || drawn[id] != signature)
-                if (WriteIconFile(file, id, items)) drawn[id] = signature;
+            unsigned long long signature = Signature(id, items);
+            auto before = drawn.find(file);
+            bool same = !fresh && before != drawn.end() && before->second == signature;
+            if (same || WriteIconFile(file, id, items)) now[file] = signature;
             present.push_back(id);
         }
     }
-    if (!sure) return;
+    if (!sure)
+    {
+        for (const auto& icon : now) drawn[icon.first] = icon.second;
+        return;
+    }
+    drawn = now;
 
     std::vector<WIN32_FIND_DATAW> stores;
     if (!Listing(Root(), L"*", stores)) return;
@@ -483,14 +505,28 @@ void Folders::Scan()
     {
         std::wstring id = data.cFileName;
         if (!(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || id.size() != 16) continue;
-        if (std::find(present.begin(), present.end(), id) != present.end()) { missing.erase(id); continue; }
+        if (std::find(present.begin(), present.end(), id) != present.end())
+        {
+            missing.erase(id);
+            retries.erase(id);
+            continue;
+        }
         // Seen gone twice, so a rename or a save in progress is not mistaken for deletion.
         if (++missing[id] < 2) continue;
-        missing.erase(id);
+        auto retry = retries.find(id);
+        if (retry != retries.end() && GetTickCount64() < retry->second.at) continue;
         std::vector<std::wstring> items = Items(id);
-        if (!items.empty()) MoveInto(Desktop(false), items, controller);
-        DeleteFileW(OrderFile(id).c_str());
-        RemoveDirectoryW(Store(id).c_str()); // only ever succeeds when empty
+        // Nobody asked for this just now, so Windows' messages are kept away.
+        if (!items.empty()) MoveInto(Desktop(false), items, controller, true);
+        if (RemoveDirectoryW(Store(id).c_str())) // only ever succeeds when empty
+        {
+            DeleteFileW(OrderFile(id).c_str());
+            missing.erase(id);
+            retries.erase(id);
+            continue;
+        }
+        ULONGLONG wait = retry == retries.end() ? FirstWait : std::min(LongestWait, retry->second.wait * 2);
+        retries[id] = { GetTickCount64() + wait, wait };
     }
 }
 
