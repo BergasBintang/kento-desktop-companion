@@ -276,11 +276,11 @@ On your PC it reads the Windows notification store (read-only, for alerts) and w
 
 ## Code signing policy
 
-Releases are **not signed yet**: Kento is applying to the SignPath Foundation. Once accepted, this applies:
+Releases are **not code-signed**.
 
-- Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-- Author, reviewer and approver: [Bergas Bintang](https://github.com/BergasBintang).
-- Every release is built from this repository by GitHub Actions and approved by hand before it is signed.
+- Each release zip has its SHA-256 checksum attached, to check that the download is complete and unchanged.
+- Updates installed by Kento must be signed with Kento's own key; see [Updates](#updates). This is not Windows code signing.
+- Author and maintainer: [Bergas Bintang](https://github.com/BergasBintang).
 - What Kento sends and reads is described under [Privacy](#privacy).
 
 ## Popup helper (ASUS laptops)
