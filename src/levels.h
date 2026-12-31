@@ -48,7 +48,7 @@ private:
 
 // Hides the Windows (and ASUS) popups while the island is showing the same thing.
 namespace SystemPopup {
-    void Hide(float scale);     // call repeatedly while the island shows a level
+    void Hide();     // call repeatedly while the island shows a level
     void Restore();             // puts back everything that was hidden
     void Prepare();             // lets the helper find its signal before the first popup
 }

@@ -646,9 +646,7 @@ void Folders::Open(const std::wstring& path, const RECT& iconRect, bool bySpring
     EndRename(true);
     KillTimer(window, CloseTimer);
     KillTimer(window, FadeTimer);
-    HDC screen = GetDC(nullptr);
-    scale = GetDeviceCaps(screen, LOGPIXELSX) / 96.0f;
-    ReleaseDC(nullptr, screen);
+    scale = ScaleAt(iconRect); // the screen the folder's icon is on
     file = path;
     id = found;
     anchor = iconRect;

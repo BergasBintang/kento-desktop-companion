@@ -65,9 +65,8 @@ namespace {
         // Ask Windows to reserve a strip at the top so maximized windows sit below it.
         void Dock()
         {
-            HDC dc = GetDC(window);
-            scale = GetDeviceCaps(dc, LOGPIXELSY) / 96.0f;
-            ReleaseDC(window, dc);
+            // The bar is on the primary screen, whose scale may differ from the others'.
+            scale = ScaleAt(MonitorFromPoint(POINT{}, MONITOR_DEFAULTTOPRIMARY));
             int height = (int)std::lround(LogicalHeight * scale);
 
             APPBARDATA data = AppBar();
@@ -276,7 +275,8 @@ namespace {
             case WM_TIMER: Refresh(); return 0;
             case WM_PAINT: OnPaint(); return 0;
             case WM_ERASEBKGND: return 1;
-            case WM_DISPLAYCHANGE: Dock(); return 0;
+            case WM_DISPLAYCHANGE:
+            case WM_DPICHANGED: Dock(); return 0;
             case TrayMessage:
                 if (LOWORD(lParam) == WM_RBUTTONUP) ShowMenu();
                 return 0;
@@ -366,7 +366,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR arguments, int)
     CreateMutexW(nullptr, TRUE, L"Kento.SingleInstance"); // released when the program ends
     if (GetLastError() == ERROR_ALREADY_EXISTS) return 0;
 
-    SetProcessDPIAware();
+    // Each screen at its own scale: drawn sharp, not stretched by Windows.
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     if (FAILED(OleInitialize(nullptr))) return 1;
     Startup::Upgrade();
     GdiplusStartupInput startup;

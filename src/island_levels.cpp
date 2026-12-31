@@ -7,7 +7,13 @@ void Island::WatchLevels()
     bool speaker = audio.SpeakerChanged(), microphone = audio.MicrophoneChanged();
     if (microphone) ShowLevel(audio.Microphone());
     else if (speaker) ShowLevel(audio.Speaker());
-    if (backlight.Changed()) ShowLevel(backlight.Now());
+    // Asking the ASUS driver costs far more than the other two, so it is asked less often.
+    ULONGLONG now = GetTickCount64();
+    if (now - backlightAsked >= 500)
+    {
+        backlightAsked = now;
+        if (backlight.Changed()) ShowLevel(backlight.Now());
+    }
 }
 
 void Island::BrightnessIs(int percent)
@@ -36,7 +42,7 @@ void Island::ShowLevel(const Level& now)
 // The Windows popup lingers longer than the island does, so it stays hidden a while after.
 void Island::KeepPopupAway()
 {
-    if (GetTickCount64() < levelUntil + 2500) SystemPopup::Hide(scale);
+    if (GetTickCount64() < levelUntil + 2500) SystemPopup::Hide();
     else
     {
         KillTimer(window, 4);

@@ -94,7 +94,7 @@ namespace {
     }
 }
 
-void SystemPopup::Hide(float scale)
+void SystemPopup::Hide()
 {
     // Windows 11 draws its volume and brightness popup in a small untitled window of Explorer's.
     for (HWND w = nullptr; (w = FindWindowExW(nullptr, w, L"XamlExplorerHostIslandWindow", nullptr)) != nullptr;)
@@ -102,6 +102,7 @@ void SystemPopup::Hide(float scale)
         RECT place;
         if (GetWindowTextLengthW(w) > 0 || !GetWindowRect(w, &place)) continue;
         int width = place.right - place.left, height = place.bottom - place.top;
+        float scale = ScaleAt(place); // the popup's screen, which need not be the bar's
         if (width > 0 && width <= 420 * scale && height > 0 && height <= 200 * scale) Clip(w);
     }
     SetEvent(HelperSignal()); // ASUS laptops have a popup of their own

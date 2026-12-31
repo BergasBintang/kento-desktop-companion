@@ -1,4 +1,15 @@
 #include "common.h"
+#include <shellscalingapi.h>
+#pragma comment(lib, "shcore.lib")
+
+float ScaleAt(HMONITOR monitor)
+{
+    UINT across = 96, down = 96;
+    if (FAILED(GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &across, &down))) return 1;
+    return down / 96.0f;
+}
+
+float ScaleAt(const RECT& place) { return ScaleAt(MonitorFromRect(&place, MONITOR_DEFAULTTONEAREST)); }
 
 std::wstring Widen(const std::string& utf8)
 {

@@ -48,6 +48,12 @@ private:
 
     HWND window = nullptr;
     float scale = 1, barHeight = 40;
+    // The window's picture, kept between frames.
+    HDC canvas = nullptr;
+    HBITMAP canvasPicture = nullptr;
+    void* canvasPixels = nullptr;
+    SIZE canvasSize = {};
+    bool shownClosed = false;           // the window shows the closed island, so only that needs redrawing
     std::vector<Segment> segments;
 
     // Animation: 0 = notch, 1 = open island.
@@ -108,6 +114,7 @@ private:
     // Volume, microphone and brightness, shown in place of the Windows popup.
     Audio audio;
     KeyboardLight backlight;
+    ULONGLONG backlightAsked = 0;
     Level level = {};
     ULONGLONG levelUntil = 0, powerChanged = 0;
     int brightness = -1;
@@ -151,6 +158,7 @@ private:
     void ReadPower();
     bool Noticing() const;
     float WantedHeight() const;
+    bool Canvas(SIZE size);             // makes the picture; false if Windows cannot
     void Render();
 
     // island_face.cpp

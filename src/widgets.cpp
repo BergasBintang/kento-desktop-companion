@@ -478,9 +478,32 @@ namespace {
         SetTimer(window, ScrollTimer, 15, nullptr);
     }
 
+    void MakeFont()
+    {
+        if (noteFont) DeleteObject(noteFont);
+        noteFont = CreateFontW(-(int)(12.5f * scale), 0, 0, 0, FW_MEDIUM, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0,
+                               CLEARTYPE_QUALITY, 0, L"Nunito Medium");
+    }
+
+    // Takes on the scale of the screen the widget is on, keeping its size in units. True if it changed.
+    bool Rescale()
+    {
+        RECT place;
+        GetWindowRect(window, &place);
+        float now = ScaleAt(place);
+        if (now == scale) return false;
+        CloseEditor();
+        scale = now;
+        MakeFont();
+        SetWindowPos(window, nullptr, 0, 0, (int)(width * scale), (int)(height * scale),
+                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        return true;
+    }
+
     // Settles the widget on whole icon cells and clears the icons from under it.
     void Settle()
     {
+        Rescale();
         RECT place;
         GetWindowRect(window, &place);
         if (Space::Snap(place, (int)(Smallest * scale), (int)(Largest * scale), scale))
@@ -638,6 +661,10 @@ namespace {
             SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
             int w = (int)(width * scale), h = (int)(height * scale);
             POINT corner = { left + w / 2, top + 10 };
+            // Its size in pixels depends on the screen it was left on.
+            scale = ScaleAt(MonitorFromPoint(corner, MONITOR_DEFAULTTOPRIMARY));
+            MakeFont();
+            w = (int)(width * scale), h = (int)(height * scale);
             if ((left == -1 && top == -1) || !MonitorFromPoint(corner, MONITOR_DEFAULTTONULL))
             {
                 left = work.right - w - (int)(24 * scale);
@@ -659,9 +686,12 @@ namespace {
         if (chosen[Speed]) Measure();
         if (stack.empty()) return;
         if (!window || Desktop() != owner) Match();
+        else if (!moving && !sizing && Rescale()) Settle(); // the screen's scale was changed
         else if (page < (int)stack.size() && stack[page] != Note && !moving) Render();
-        // An icon dropped or appearing under the widget is moved aside, once the button is up.
-        if (window && GetAsyncKeyState(VK_LBUTTON) >= 0 && GetAsyncKeyState(VK_RBUTTON) >= 0)
+        // An icon dropped or appearing under the widget is moved aside, once the button is up. Looked
+        // at every five seconds: it means asking Explorer about every icon on the Desktop.
+        static int seconds = 0;
+        if (window && ++seconds % 5 == 0 && GetAsyncKeyState(VK_LBUTTON) >= 0 && GetAsyncKeyState(VK_RBUTTON) >= 0)
         {
             RECT place;
             GetWindowRect(window, &place);
@@ -672,10 +702,6 @@ namespace {
 
 void Widgets::Start()
 {
-    HDC screen = GetDC(nullptr);
-    scale = GetDeviceCaps(screen, LOGPIXELSX) / 96.0f;
-    ReleaseDC(nullptr, screen);
-
     WNDCLASSEXW kind = { sizeof kind };
     kind.lpfnWndProc = Proc;
     kind.hInstance = GetModuleHandleW(nullptr);
@@ -688,8 +714,6 @@ void Widgets::Start()
         DWORD added = 0;
         AddFontMemResourceEx(LockResource(LoadResource(nullptr, found)), SizeofResource(nullptr, found), nullptr, &added);
     }
-    noteFont = CreateFontW(-(int)(12.5f * scale), 0, 0, 0, FW_MEDIUM, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0,
-                           CLEARTYPE_QUALITY, 0, L"Nunito Medium");
     noteBrush = CreateSolidBrush(RGB(11, 14, 34));
 
     Load();

@@ -57,9 +57,7 @@ namespace {
                 more->GetViewModeAndIconSize(&mode, &size);
                 more->Release();
             }
-            HDC screen = GetDC(nullptr);
-            float scale = GetDeviceCaps(screen, LOGPIXELSX) / 96.0f;
-            ReleaseDC(nullptr, screen);
+            float scale = GetDpiForWindow(list) / 96.0f; // the Desktop's own
             LONG picture = std::lround(size * scale), margin = picture / 36, above = std::lround(10 * scale / 3);
             seen = { margin, above + margin, picture - margin, above + picture + std::lround(17 * scale) };
             IShellFolder* folder = nullptr;

@@ -45,6 +45,9 @@ std::wstring Widen(const std::string& utf8);
 std::string Narrow(const std::wstring& text);
 std::wstring Trim(const std::wstring& text);
 size_t WordStart(const std::wstring& text, size_t caret);     // where Ctrl+Backspace deletes back to
+// How much bigger than 100% things are drawn on the screen holding this monitor or rectangle.
+float ScaleAt(HMONITOR monitor);
+float ScaleAt(const RECT& place);
 std::wstring DataFolder();                                   // %LOCALAPPDATA%\Kento
 void EnsureDataFolder();
 bool Exists(const std::wstring& path);

@@ -733,36 +733,56 @@ void Island::Step()
     Render();
 }
 
-// Draw the whole picture and hand it, transparency included, to Windows.
+bool Island::Canvas(SIZE size)
+{
+    if (canvasPicture && size.cx == canvasSize.cx && size.cy == canvasSize.cy) return true;
+    if (!canvas && !(canvas = CreateCompatibleDC(nullptr))) return false;
+
+    BITMAPINFO info = {};
+    info.bmiHeader = { sizeof info.bmiHeader, size.cx, -size.cy, 1, 32, BI_RGB }; // top row first
+    void* pixels = nullptr;
+    HBITMAP picture = CreateDIBSection(canvas, &info, DIB_RGB_COLORS, &pixels, nullptr, 0);
+    if (!picture) return false;
+    SelectObject(canvas, picture);
+    if (canvasPicture) DeleteObject(canvasPicture);
+    canvasPicture = picture;
+    canvasPixels = pixels;
+    canvasSize = size;
+    shownClosed = false;
+    return true;
+}
+
+// Draw the picture and hand it, transparency included, to Windows. Closed, the island is only a small
+// part of the window, so once that is on screen only that part is drawn and handed over again.
 void Island::Render()
 {
     RECT place;
     if (!window || !GetWindowRect(window, &place)) return;
     SIZE size = { place.right - place.left, place.bottom - place.top };
-    if (size.cx <= 0 || size.cy <= 0) return;
+    if (size.cx <= 0 || size.cy <= 0 || !Canvas(size)) return;
 
-    Bitmap bitmap(size.cx, size.cy, PixelFormat32bppPARGB);
+    RectF shape = Shape();
+    bool closed = progress == 0;
+    RECT changed = { 0, 0, size.cx, size.cy };
+    if (closed && shownClosed)
+        changed = { std::max(0L, (LONG)shape.X - 2), 0, std::min(size.cx, (LONG)shape.GetRight() + 3),
+                    std::min(size.cy, (LONG)shape.GetBottom() + 3) };
+
     {
+        Bitmap bitmap(size.cx, size.cy, size.cx * 4, PixelFormat32bppPARGB, (BYTE*)canvasPixels);
         Graphics g(&bitmap);
+        g.SetClip(Rect(changed.left, changed.top, changed.right - changed.left, changed.bottom - changed.top));
+        g.Clear(Color(0, 0, 0, 0));
         g.SetSmoothingMode(SmoothingModeAntiAlias);
         g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
-        RectF shape = Shape();
         DrawOutline(g, shape);
         DrawClosed(g, shape);
         if (progress > 0.5f)
             DrawOpen(g, shape, (int)(255 * std::max(0.0f, std::min(1.0f, (progress - 0.5f) * 2))));
     }
 
-    HBITMAP picture = nullptr;
-    if (bitmap.GetHBITMAP(Color(0, 0, 0, 0), &picture) != Ok) return;
-    HDC screen = GetDC(nullptr);
-    HDC memory = CreateCompatibleDC(screen);
-    HGDIOBJ previous = SelectObject(memory, picture);
     POINT position = { place.left, place.top }, origin = { 0, 0 };
     BLENDFUNCTION blend = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
-    UpdateLayeredWindow(window, screen, &position, &size, memory, &origin, 0, &blend, ULW_ALPHA);
-    SelectObject(memory, previous);
-    DeleteObject(picture);
-    DeleteDC(memory);
-    ReleaseDC(nullptr, screen);
+    UPDATELAYEREDWINDOWINFO update = { sizeof update, nullptr, &position, &size, canvas, &origin, 0, &blend, ULW_ALPHA, &changed };
+    shownClosed = UpdateLayeredWindowIndirect(window, &update) != FALSE && closed;
 }
