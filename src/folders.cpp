@@ -281,8 +281,12 @@ namespace {
         }
         case Folders::MoveMessage:
         {
-            auto* move = (std::pair<std::wstring, std::vector<std::wstring>>*)lParam;
-            Folders::MoveInto(move->first, move->second, window);
+            Folders::Move* move = (Folders::Move*)lParam;
+            std::wstring id = move->directory.substr(move->directory.find_last_of(L'\\') + 1);
+            bool placed = move->before != (size_t)-1;
+            std::vector<std::wstring> previous = placed ? Folders::Items(id) : std::vector<std::wstring>();
+            Folders::MoveInto(move->directory, move->paths, window);
+            if (placed) Folders::Insert(id, previous, move->before);
             delete move;
             Folders::Scan();
             Folders::Refresh();
@@ -352,6 +356,87 @@ void Folders::Reorder(const std::wstring& id, const std::wstring& path, size_t b
     for (const std::wstring& item : items) names.push_back(Leaf(item));
     CreateDirectoryW((DataFolder() + L"\\folders").c_str(), nullptr);
     WriteLines(OrderFile(id), names);
+}
+
+namespace {
+    std::vector<std::wstring> Names(const std::wstring& directory)
+    {
+        std::vector<WIN32_FIND_DATAW> found;
+        Listing(directory, L"*", found);
+        std::vector<std::wstring> names;
+        for (const WIN32_FIND_DATAW& data : found) names.push_back(data.cFileName);
+        return names;
+    }
+
+    // Whether another program holds it, or anything inside it, so that it cannot be moved.
+    bool InUse(const std::wstring& path)
+    {
+        DWORD kind = GetFileAttributesW(path.c_str());
+        if (kind == INVALID_FILE_ATTRIBUTES) return false;
+        HANDLE file = CreateFileW(path.c_str(), DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                  OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+        if (file == INVALID_HANDLE_VALUE) return GetLastError() == ERROR_SHARING_VIOLATION;
+        CloseHandle(file);
+        if (!(kind & FILE_ATTRIBUTE_DIRECTORY) || (kind & FILE_ATTRIBUTE_REPARSE_POINT)) return false;
+        for (const std::wstring& name : Names(path))
+            if (InUse(path + L"\\" + name)) return true;
+        return false;
+    }
+}
+
+void Folders::Insert(const std::wstring& id, const std::vector<std::wstring>& previous, size_t before)
+{
+    std::vector<std::wstring> kept, gained;
+    for (const std::wstring& item : Items(id))
+        (std::find(previous.begin(), previous.end(), item) == previous.end() ? gained : kept).push_back(item);
+    if (gained.empty()) return;
+    kept.insert(kept.begin() + std::min(before, kept.size()), gained.begin(), gained.end());
+    std::vector<std::wstring> names;
+    for (const std::wstring& item : kept) names.push_back(Leaf(item));
+    CreateDirectoryW((DataFolder() + L"\\folders").c_str(), nullptr);
+    WriteLines(OrderFile(id), names);
+}
+
+bool Folders::Delete(const std::wstring& file, HWND owner, std::wstring& stuck, bool& restored)
+{
+    stuck.clear();
+    restored = true;
+    std::wstring id = IdOf(file);
+    if (id.empty()) { stuck = Leaf(file); return false; } // unreadable: what it holds is not known
+    std::vector<std::wstring> items = Items(id);
+    // Looked at before anything moves, so that the usual reason, an open file, moves nothing at all.
+    for (const std::wstring& item : items)
+        if (InUse(item)) { stuck = Leaf(item); return false; }
+
+    std::wstring desktop = Desktop(false);
+    std::vector<std::pair<std::wstring, std::wstring>> left; // where each one went, and its name here
+    for (const std::wstring& item : items)
+    {
+        std::vector<std::wstring> before = Names(desktop);
+        MoveInto(desktop, { item }, owner, true);
+        for (const std::wstring& name : Names(desktop))
+            if (std::find(before.begin(), before.end(), name) == before.end())
+                left.push_back({ desktop + L"\\" + name, Leaf(item) });
+        if (Exists(item)) { stuck = Leaf(item); break; }
+    }
+    if (stuck.empty() && !DeleteFileW(file.c_str())) stuck = Leaf(file);
+
+    if (!stuck.empty())
+    {
+        // Back they go, under the names they had, so the folder's order still fits.
+        for (const auto& gone : left)
+        {
+            std::wstring back = Store(id) + L"\\" + Leaf(gone.first), was = Store(id) + L"\\" + gone.second;
+            MoveInto(Store(id), { gone.first }, owner, true);
+            if (back != was) MoveFileW(back.c_str(), was.c_str());
+            restored = restored && Exists(was);
+        }
+        return false;
+    }
+    // Should this fail, the next looks at the Desktop see to it.
+    if (RemoveDirectoryW(Store(id).c_str())) DeleteFileW(OrderFile(id).c_str());
+    SHChangeNotify(SHCNE_DELETE, SHCNF_PATHW, file.c_str(), nullptr);
+    return true;
 }
 
 // A shortcut keeps its ending, which is not shown; a taken name gets a number.

@@ -3,11 +3,12 @@
 #include "draw.h"
 #include <shlwapi.h>
 #include <cmath>
+#include <map>
 
 namespace {
     const float Cell = 88, CellHeight = 104, Head = 56, Pad = 14;
     const int Columns = 4, VisibleRows = 4;
-    const UINT_PTR AnimateTimer = 1, CloseTimer = 2, ReloadTimer = 3, WatchTimer = 4, FadeTimer = 5;
+    const UINT_PTR AnimateTimer = 1, CloseTimer = 2, ReloadTimer = 3, WatchTimer = 4, FadeTimer = 5, SlideTimer = 6;
     const DWORD FadeIn = 170, Rise = 230, FadeOut = 120;
 
     HWND window = nullptr;
@@ -24,10 +25,26 @@ namespace {
     std::wstring draft;    // the name being typed
     size_t caret = 0;
     std::wstring renamed;  // the item being renamed; empty when it is the folder
-    std::wstring menuFor;  // the item whose right-click menu is up
+    bool menu = false;     // a right-click menu is up
+    std::wstring menuFor;  // the item it is for; empty when it is the folder
     int menuHover = -1;
     POINT menuAt = {};
     float lift = 0;  // how far below its place the window still is, while it rises
+
+    // Where each icon is drawn, as (column, row). While something is dragged over the folder they
+    // slide apart to show where it would go.
+    std::map<std::wstring, PointF> spots;
+    std::wstring dragged;  // the item of this folder being dragged; it is not drawn
+    int gap = -1;          // the place kept free for what is dragged, counted without it
+    bool incoming = false; // something from elsewhere is over the folder, and may need a row more
+
+    PointF Goal(int index)
+    {
+        auto held = std::find(items.begin(), items.end(), dragged);
+        if (held != items.end() && index > (int)(held - items.begin())) index--;
+        if (gap >= 0 && index >= gap) index++;
+        return PointF((float)(index % Columns), (float)(index / Columns));
+    }
 
     void Forget()
     {
@@ -40,6 +57,14 @@ namespace {
         Forget();
         items = Folders::Items(id);
         for (const std::wstring& item : items) pictures.push_back(Folders::Picture(item, (int)(48 * scale)));
+        // Icons that were already there stay where they are drawn and slide on from there.
+        std::map<std::wstring, PointF> before;
+        before.swap(spots);
+        for (int i = 0; i < (int)items.size(); i++)
+        {
+            auto was = before.find(items[i]);
+            spots[items[i]] = was != before.end() ? was->second : Goal(i);
+        }
         int rows = ((int)items.size() + Columns - 1) / Columns;
         top = std::max(0, std::min(top, rows - VisibleRows));
         hovered = -1;
@@ -47,7 +72,8 @@ namespace {
 
     SIZE Size()
     {
-        int rows = std::max(1, std::min(VisibleRows, ((int)items.size() + Columns - 1) / Columns));
+        int count = (int)items.size() + (incoming ? 1 : 0);
+        int rows = std::max(1, std::min(VisibleRows, (count + Columns - 1) / Columns));
         return { (LONG)std::lround((Columns * Cell + 2 * Pad) * scale),
                  (LONG)std::lround((Head + rows * CellHeight + Pad) * scale) };
     }
@@ -173,14 +199,15 @@ namespace {
         g.Restore(kept);
     }
 
-    const wchar_t* const Choices[] = { L"Open", L"Rename", L"Move to Desktop" };
-    const int ChoiceCount = 3;
+    const wchar_t* const ItemChoices[] = { L"Open", L"Rename", L"Move to Desktop" };
+    const wchar_t* const FolderChoices[] = { L"Rename folder", L"Delete folder" };
+    int Choices() { return menuFor.empty() ? 2 : 3; }
 
     // Drawn inside the folder, in its own colours, and kept within it.
     Rect MenuBox()
     {
         SIZE size = Size();
-        int width = (int)(170 * scale), height = (int)((ChoiceCount * 30 + 12) * scale), margin = (int)(6 * scale);
+        int width = (int)(170 * scale), height = (int)((Choices() * 30 + 12) * scale), margin = (int)(6 * scale);
         return Rect(std::max(margin, std::min((int)menuAt.x, (int)size.cx - width - margin)),
                     std::max(margin, std::min((int)menuAt.y, (int)size.cy - height - margin)), width, height);
     }
@@ -194,7 +221,7 @@ namespace {
 
     int ChoiceAt(POINT at)
     {
-        for (int i = 0; i < ChoiceCount; i++)
+        for (int i = 0; i < Choices(); i++)
             if (ChoiceBox(i).Contains(at.x, at.y)) return i;
         return -1;
     }
@@ -211,7 +238,7 @@ namespace {
         g.FillPath(&tint, &shape);
         Pen edge(Fade(Palette::Cream, 60), std::max(1.0f, u));
         g.DrawPath(&edge, &shape);
-        for (int i = 0; i < ChoiceCount; i++)
+        for (int i = 0; i < Choices(); i++)
         {
             Rect row = ChoiceBox(i);
             if (i == menuHover)
@@ -221,7 +248,7 @@ namespace {
                 SolidBrush brush(Fade(Palette::Cream, 36));
                 g.FillPath(&brush, &lit);
             }
-            Text(g, Choices[i], 12.5f, false, RectF(row.X + 10 * u, (float)row.Y, row.Width - 12 * u, (float)row.Height),
+            Text(g, menuFor.empty() ? FolderChoices[i] : ItemChoices[i], 12.5f, false, RectF(row.X + 10 * u, (float)row.Y, row.Width - 12 * u, (float)row.Height),
                  255, StringAlignmentNear);
         }
     }
@@ -258,12 +285,18 @@ namespace {
             Text(g, L"\u00D7", 17, false, RectF((float)close.X, (float)close.Y, (float)close.Width, (float)close.Height), 170,
                  StringAlignmentCenter);
 
-            if (items.empty())
+            if (items.empty() && !incoming)
                 Text(g, L"Drag shortcuts here", 12, false, RectF(0, Head * u, (float)size.cx, CellHeight * u), 130,
                      StringAlignmentCenter);
-            for (int i = top * Columns; i < (int)items.size() && i < (top + VisibleRows) * Columns; i++)
+            GraphicsState whole = g.Save();
+            g.SetClip(RectF(0, Head * u, (float)size.cx, size.cy - Head * u - 1));
+            for (int i = 0; i < (int)items.size(); i++)
             {
-                Rect cell = CellAt(i);
+                if (items[i] == dragged) continue;
+                PointF spot = spots[items[i]];
+                if (spot.Y <= top - 1 || spot.Y >= top + VisibleRows) continue;
+                Rect cell((int)((Pad + spot.X * Cell) * u), (int)((Head + (spot.Y - top) * CellHeight) * u),
+                          (int)(Cell * u), (int)(CellHeight * u));
                 if (i == hovered)
                 {
                     GraphicsPath lit;
@@ -275,6 +308,7 @@ namespace {
                                                               (int)(48 * u), (int)(48 * u)));
                 if (!(renaming && renamed == items[i])) Label(g, Folders::NameOf(items[i]), RectF(cell.X + 4 * u, cell.Y + 64 * u, cell.Width - 8 * u, 38 * u));
             }
+            g.Restore(whole);
             int rows = ((int)items.size() + Columns - 1) / Columns;
             if (rows > VisibleRows)
             {
@@ -284,7 +318,7 @@ namespace {
                 g.FillRectangle(&brush, size.cx - 8 * u, y * u, 3 * u, thumb * u);
             }
             if (renaming && !renamed.empty() && NameBox().Width) Editor(g, NameBox(), 12, false);
-            if (!menuFor.empty()) DrawMenu(g);
+            if (menu) DrawMenu(g);
         }
 
         HDC screen = GetDC(nullptr);
@@ -298,6 +332,30 @@ namespace {
         DeleteObject(handle);
         DeleteDC(memory);
         ReleaseDC(nullptr, screen);
+    }
+
+    // One step towards where the icons belong. True while any still has some way to go.
+    bool Slide(float part)
+    {
+        bool moving = false;
+        for (int i = 0; i < (int)items.size(); i++)
+        {
+            PointF& spot = spots[items[i]];
+            PointF goal = Goal(i);
+            spot.X += (goal.X - spot.X) * part;
+            spot.Y += (goal.Y - spot.Y) * part;
+            if (std::fabs(goal.X - spot.X) + std::fabs(goal.Y - spot.Y) < 0.02f) spot = goal;
+            else moving = true;
+        }
+        return moving;
+    }
+
+    // The places have changed: slide there, or jump when animation is off.
+    void Rearrange()
+    {
+        if (!Folders::Settings().animate) Slide(1);
+        else SetTimer(window, SlideTimer, 15, nullptr);
+        Render();
     }
 
     void BeginRename(const std::wstring& item = L"")
@@ -429,8 +487,10 @@ namespace {
     {
         KillTimer(window, FadeTimer);
         ShowWindow(window, SW_HIDE);
+        KillTimer(window, SlideTimer);
         Forget();
         items.clear();
+        spots.clear();
     }
 
     void Fade_()
@@ -479,22 +539,55 @@ namespace {
         if (SUCCEEDED(item->BindToHandler(nullptr, BHID_DataObject, IID_PPV_ARGS(&data))))
         {
             busy = true;
+            hovered = -1;
+            dragged = path;
             Folders::InternalDrag(true);
             DWORD effect = 0;
             SHDoDragDrop(window, data, nullptr, DROPEFFECT_MOVE | DROPEFFECT_COPY | DROPEFFECT_LINK, &effect);
             Folders::InternalDrag(false);
             busy = false;
+            dragged.clear(); // dropped elsewhere or given up: the others make room for it again
+            gap = -1;
             data->Release();
         }
         item->Release();
         // Explorer may still be moving it; the controller's timer redraws the icon.
-        if (open) { Load(); Render(); SetTimer(window, ReloadTimer, 700, nullptr); }
+        if (open) { Load(); Rearrange(); SetTimer(window, ReloadTimer, 700, nullptr); }
+    }
+
+    void DeleteFolder()
+    {
+        Render(); // without the menu
+        busy = true; // a message may come up, which must not close the folder
+        std::wstring stuck;
+        bool restored = true;
+        bool gone = Folders::Delete(file, window, stuck, restored);
+        Folders::Scan();
+        if (!gone)
+        {
+            std::wstring why = L"\u201C" + Folders::NameOf(stuck) + L"\u201D could not be moved. It may be open in another program.\n\n"
+                               L"Close it, then delete the folder again.\n\n";
+            why += restored ? L"The folder was not deleted, and everything is still in it."
+                            : L"The folder was not deleted. Some things are now on the Desktop.";
+            MessageBoxW(window, why.c_str(), L"Folder not deleted", MB_OK | MB_ICONWARNING);
+        }
+        busy = false;
+        if (gone) Folders::Close();
+        else if (open) { Load(); Rearrange(); }
     }
 
     void Choose(int choice)
     {
         std::wstring path = menuFor;
+        menu = false;
         menuFor.clear();
+        if (path.empty())
+        {
+            if (choice == 0) { TakeFocus(); BeginRename(); return; }
+            if (choice == 1) { DeleteFolder(); return; }
+            Render();
+            return;
+        }
         if (choice == 0) { Launch(path); Folders::Close(); return; }
         if (choice == 1) { TakeFocus(); BeginRename(path); return; }
         if (choice == 2)
@@ -516,11 +609,16 @@ namespace {
             else if (wParam == CloseTimer) Folders::Close();
             else if (wParam == WatchTimer) Watch();
             else if (wParam == FadeTimer) Fade_();
+            else if (wParam == SlideTimer)
+            {
+                if (!Slide(0.3f)) KillTimer(handle, SlideTimer);
+                Render();
+            }
             else { KillTimer(handle, wParam); Load(); Render(); }
             return 0;
         case WM_MOUSEMOVE:
         {
-            if (!menuFor.empty())
+            if (menu)
             {
                 int over = ChoiceAt(at);
                 if (over != menuHover) { menuHover = over; Render(); }
@@ -546,7 +644,7 @@ namespace {
         case WM_LBUTTONDOWN:
         case WM_LBUTTONDBLCLK:
             // While the menu is up a click only chooses from it or puts it away.
-            if (!menuFor.empty())
+            if (menu)
             {
                 pressed = -1;
                 Choose(MenuBox().Contains(at.x, at.y) ? ChoiceAt(at) : -1);
@@ -580,6 +678,7 @@ namespace {
         {
             EndRename(true);
             int item = ItemAt(at);
+            menu = true;
             menuFor = item < 0 ? L"" : items[item];
             menuAt = at;
             menuHover = hovered = -1;
@@ -588,6 +687,7 @@ namespace {
         }
         case WM_MOUSEWHEEL:
         {
+            menu = false;
             menuFor.clear();
             EndRename(true);
             wheel += GET_WHEEL_DELTA_WPARAM(wParam);
@@ -601,7 +701,7 @@ namespace {
         }
         case WM_KEYDOWN:
             if (renaming) Key(wParam);
-            else if (wParam == VK_ESCAPE && !menuFor.empty()) { menuFor.clear(); Render(); }
+            else if (wParam == VK_ESCAPE && menu) { menu = false; menuFor.clear(); Render(); }
             else if (wParam == VK_ESCAPE) Folders::Close();
             else if (wParam == VK_F2) BeginRename();
             return 0;
@@ -614,7 +714,7 @@ namespace {
             GetCursorPos(&pointer);
             ScreenToClient(handle, &pointer);
             bool typing = renaming && !renamed.empty() && NameBox().Contains(pointer.x, pointer.y);
-            if (!typing && !(menuFor.empty() && TitleBox().Contains(pointer.x, pointer.y))) break;
+            if (!typing && !(!menu && TitleBox().Contains(pointer.x, pointer.y))) break;
             SetCursor(LoadCursorW(nullptr, IDC_IBEAM));
             return TRUE;
         }
@@ -653,7 +753,12 @@ void Folders::Open(const std::wstring& path, const RECT& iconRect, bool bySpring
     spring = bySpring;
     top = wheel = 0;
     pressed = -1;
+    menu = incoming = false;
     menuFor.clear();
+    dragged.clear();
+    gap = -1;
+    spots.clear();
+    KillTimer(window, SlideTimer);
     open = true;
     Load();
     hadFocus = false;
@@ -673,6 +778,7 @@ void Folders::Close()
 {
     if (!open) return;
     open = false;
+    menu = false;
     menuFor.clear();
     EndRename(true);
     KillTimer(window, AnimateTimer);
@@ -698,8 +804,34 @@ RECT Folders::PopupRect()
 void Folders::Refresh()
 {
     if (!open) return;
+    incoming = false; // what was on its way has arrived
+    gap = -1;
     Load();
-    Render();
+    Rearrange();
+}
+
+void Folders::DragOverPopup(const std::vector<std::wstring>& paths, POINT at)
+{
+    if (!open) return;
+    ScreenToClient(window, &at);
+    bool own = paths.size() == 1 && std::find(items.begin(), items.end(), paths[0]) != items.end();
+    int others = (int)items.size() - (own ? 1 : 0);
+    int column = std::max(0, std::min(Columns - 1, (int)std::floor((at.x / scale - Pad) / Cell)));
+    int row = std::max(0, std::min(VisibleRows - 1, (int)std::floor((at.y / scale - Head) / CellHeight)));
+    int place = std::min(others, (top + row) * Columns + column);
+    if (place == gap && incoming == !own) return;
+    if (own) dragged = paths[0];
+    incoming = !own;
+    gap = place;
+    Rearrange();
+}
+
+void Folders::DragLeftPopup()
+{
+    if (!open || (gap < 0 && !incoming)) return;
+    incoming = false;
+    gap = -1;
+    Rearrange();
 }
 
 // A folder that sprang open for a drag goes away once the drag is over.
@@ -712,18 +844,25 @@ bool Folders::PopupAccepts(const std::vector<std::wstring>& paths) { return open
 
 void Folders::DropOnPopup(const std::vector<std::wstring>& paths, POINT at)
 {
-    if (!open) return;
+    if (!open || paths.empty()) return;
+    DragOverPopup(paths, at);
     ScreenToClient(window, &at);
     std::wstring store = Store(id);
-    int under = ItemAt(at);
-    size_t before = under < 0 ? items.size() : (size_t)under + (at.x > CellAt(under).X + CellAt(under).Width / 2 ? 1 : 0);
+    size_t place = (size_t)std::max(0, gap);
     // Something from this folder dropped inside it is being put in a new place.
-    if (paths.size() == 1 && _wcsnicmp(paths[0].c_str(), (store + L"\\").c_str(), store.size() + 1) == 0)
+    auto held = std::find(items.begin(), items.end(), paths[0]);
+    if (paths.size() == 1 && held != items.end())
     {
-        Reorder(id, paths[0], before);
+        // Reorder counts among all the items, the dragged one included.
+        size_t from = held - items.begin();
+        Reorder(id, paths[0], place >= from ? place + 1 : place);
+        // It glides in from where it was let go.
+        spots[paths[0]] = PointF((at.x / scale - Pad) / Cell - 0.5f, (at.y / scale - Head) / CellHeight - 0.5f + top);
+        dragged.clear();
         Refresh();
         return;
     }
-    // Moved after the drop returns, so a permission question never freezes where it came from.
-    PostMessageW(Controller(), MoveMessage, 0, (LPARAM)new std::pair<std::wstring, std::vector<std::wstring>>(store, paths));
+    // Moved after the drop returns, so a permission question never freezes where it came from. The
+    // place stays free until then.
+    PostMessageW(Controller(), MoveMessage, 0, (LPARAM)new Move{ store, paths, place });
 }

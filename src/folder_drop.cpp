@@ -44,11 +44,12 @@ namespace {
 
         HRESULT __stdcall DragEnter(IDataObject* data, DWORD, POINTL at, DWORD* effect) override
         {
-            std::vector<std::wstring> paths = Paths(data);
+            paths = Paths(data);
             fine = popup ? Folders::PopupAccepts(paths) : Folders::Accepts(paths);
             *effect = Allowed(*effect);
             POINT point = { at.x, at.y };
             if (helper) helper->DragEnter(window, data, &point, *effect);
+            if (popup && fine) Folders::DragOverPopup(paths, point);
             return S_OK;
         }
         HRESULT __stdcall DragOver(DWORD, POINTL at, DWORD* effect) override
@@ -56,11 +57,13 @@ namespace {
             *effect = Allowed(*effect);
             POINT point = { at.x, at.y };
             if (helper) helper->DragOver(&point, *effect);
+            if (popup && fine) Folders::DragOverPopup(paths, point);
             return S_OK;
         }
         HRESULT __stdcall DragLeave() override
         {
             if (helper) helper->DragLeave();
+            if (popup) Folders::DragLeftPopup();
             return S_OK;
         }
         HRESULT __stdcall Drop(IDataObject* data, DWORD, POINTL at, DWORD* effect) override
@@ -73,7 +76,7 @@ namespace {
                 if (popup) Folders::DropOnPopup(paths, point);
                 else if (!Folders::OverlayFolder().empty())
                     PostMessageW(Folders::Controller(), Folders::MoveMessage, 0,
-                        (LPARAM)new std::pair<std::wstring, std::vector<std::wstring>>(Folders::Store(Folders::OverlayFolder()), paths));
+                        (LPARAM)new Folders::Move{ Folders::Store(Folders::OverlayFolder()), paths, (size_t)-1 });
             }
             // Kento does the moving, so where it came from must not tidy up after us.
             *effect = DROPEFFECT_NONE;
@@ -89,6 +92,7 @@ namespace {
 
         HWND window;
         bool popup, fine = false;
+        std::vector<std::wstring> paths; // what is being dragged over
         IDropTargetHelper* helper = nullptr;
     };
 }

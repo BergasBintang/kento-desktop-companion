@@ -6,6 +6,14 @@
 namespace Folders {
     const UINT OpenMessage = WM_APP + 1, MouseMessage = WM_APP + 2, MoveMessage = WM_APP + 3;
 
+    // What MoveMessage carries, to be moved once the drop has returned.
+    struct Move
+    {
+        std::wstring directory;
+        std::vector<std::wstring> paths;
+        size_t before;                 // where among a folder's items they go; past the end for last
+    };
+
     // folders.cpp
     std::wstring Desktop(bool shared);             // yours, or the one every account shares
     std::wstring IdOf(const std::wstring& file);   // empty when it has none yet
@@ -13,6 +21,12 @@ namespace Folders {
     std::wstring Store(const std::wstring& id);    // where a folder's contents are kept
     std::vector<std::wstring> Items(const std::wstring& id);
     void Reorder(const std::wstring& id, const std::wstring& path, size_t before);
+    // Puts what a folder has gained since it held 'previous' in front of item 'before' of those.
+    void Insert(const std::wstring& id, const std::vector<std::wstring>& previous, size_t before);
+    // Takes everything out to the Desktop and deletes the folder. All or nothing: when something cannot
+    // be moved, 'stuck' names it and the folder is left as it was. 'restored' is false only if
+    // something that had already left could not be put back.
+    bool Delete(const std::wstring& file, HWND owner, std::wstring& stuck, bool& restored);
     void Rename(const std::wstring& id, const std::wstring& path, const std::wstring& name); // keeps its place
     bool Accepts(const std::vector<std::wstring>& paths);
     void MoveInto(const std::wstring& directory, const std::vector<std::wstring>& paths, HWND owner,
@@ -37,6 +51,8 @@ namespace Folders {
     std::wstring OverlayFolder();
     void DropOnPopup(const std::vector<std::wstring>& paths, POINT at);
     bool PopupAccepts(const std::vector<std::wstring>& paths);
+    void DragOverPopup(const std::vector<std::wstring>& paths, POINT at); // the icons make room
+    void DragLeftPopup();
 
     // folder_mouse.cpp
     HWND DesktopList();                            // the window that draws the Desktop's icons

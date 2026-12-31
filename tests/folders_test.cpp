@@ -230,6 +230,84 @@ namespace {
         Test::End();
     }
 
+    void DeletingFromInside()
+    {
+        New();
+        std::wstring folder = MakeFolder(L"One"), id = Folders::IdOf(folder);
+        Folders::MoveInto(Folders::Store(id), { File(Fake::desktop + L"\\a.txt"), File(Fake::desktop + L"\\b.txt") }, nullptr);
+        Folders::Reorder(id, Folders::Store(id) + L"\\b.txt", 0);
+        File(Fake::desktop + L"\\a.txt"); // the name is taken when it comes back
+        std::wstring stuck;
+        bool restored = false;
+        CHECK(Folders::Delete(folder, nullptr, stuck, restored));
+        CHECK(!Exists(folder));
+        CHECK(!Exists(Folders::Store(id)));
+        CHECK(!Exists(OrderFile(id)));
+        CHECK(OnDesktop() == 3);
+        CHECK(AllThere());
+        std::wstring empty = MakeFolder(L"Two");
+        CHECK(Folders::Delete(empty, nullptr, stuck, restored));
+        CHECK(!Exists(empty));
+        Test::End();
+    }
+
+    // All or nothing: one thing that cannot leave keeps everything in the folder, in its order.
+    void DeletingWithABusyFile()
+    {
+        New();
+        std::wstring folder = MakeFolder(L"One"), id = Folders::IdOf(folder);
+        CreateDirectoryW((Fake::desktop + L"\\inner").c_str(), nullptr);
+        File(Fake::desktop + L"\\inner\\busy.txt");
+        Folders::MoveInto(Folders::Store(id), { File(Fake::desktop + L"\\a.txt"), Fake::desktop + L"\\inner",
+                                                File(Fake::desktop + L"\\z.txt") }, nullptr);
+        Folders::Reorder(id, Folders::Store(id) + L"\\z.txt", 0);
+        File(Fake::desktop + L"\\a.txt"); // so that one leaving would be renamed
+        std::vector<std::wstring> before = Folders::Items(id);
+        std::wstring stuck;
+        bool restored = false;
+        for (const wchar_t* held : { L"\\a.txt", L"\\inner\\busy.txt" })
+        {
+            HANDLE busy = Busy(Folders::Store(id) + held);
+            Fake::moves = 0;
+            dialogs = 0;
+            CHECK(!Folders::Delete(folder, nullptr, stuck, restored));
+            CHECK(Fake::moves == 0 && dialogs == 0 && restored);
+            CHECK(Exists(folder) && Folders::Items(id) == before);
+            CHECK(OnDesktop() == 1);
+            CHECK(AllThere());
+            CloseHandle(busy);
+        }
+        CHECK(stuck == L"inner");
+
+        // Something that only shows once the move is tried: the ones already out come back.
+        HANDLE held = CreateFileW((Folders::Store(id) + L"\\inner\\busy.txt").c_str(), GENERIC_READ,
+                                  FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+        CHECK(!Folders::Delete(folder, nullptr, stuck, restored));
+        CHECK(stuck == L"inner" && restored);
+        CHECK(Exists(folder) && Folders::Items(id) == before);
+        CHECK(OnDesktop() == 1);
+        CHECK(AllThere());
+        CloseHandle(held);
+        CHECK(Folders::Delete(folder, nullptr, stuck, restored));
+        CHECK(AllThere());
+        Test::End();
+    }
+
+    void PlacingNewcomers()
+    {
+        New();
+        std::wstring id = Folders::IdOf(MakeFolder(L"One"));
+        for (const wchar_t* name : { L"a.txt", L"b.txt", L"c.txt" })
+            Folders::MoveInto(Folders::Store(id), { File(Fake::desktop + L"\\" + name) }, nullptr);
+        std::vector<std::wstring> previous = Folders::Items(id);
+        Folders::MoveInto(Folders::Store(id), { File(Fake::desktop + L"\\z.txt") }, nullptr);
+        Folders::Insert(id, previous, 1);
+        std::vector<std::wstring> items = Folders::Items(id);
+        CHECK(items.size() == 4 && Leaf(items[0]) == L"a.txt" && Leaf(items[1]) == L"z.txt" && Leaf(items[3]) == L"c.txt");
+        CHECK(AllThere());
+        Test::End();
+    }
+
     void SameNames()
     {
         New();
@@ -480,6 +558,9 @@ int main()
     Test::Run("putting in and taking out", InAndOut);
     Test::Run("renaming", Renaming);
     Test::Run("deleting a folder", Deleting);
+    Test::Run("deleting a folder from inside it", DeletingFromInside);
+    Test::Run("deleting a folder with a file in use", DeletingWithABusyFile);
+    Test::Run("where new things go", PlacingNewcomers);
     Test::Run("same names", SameNames);
     Test::Run("a file open in another program", BusyFile);
     Test::Run("a deleted folder that comes back", Restored);

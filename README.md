@@ -133,16 +133,17 @@ Phone-style folders on the Desktop. What you put in a folder **moves** into it, 
 | Make a folder | Right-click the Desktop > **New > Kento Folder**, or **New folder** on the island's Folders tab |
 | Open | Click it once. It opens over its icon |
 | Close | Click elsewhere, switch to another window, press Esc or the cross |
-| Add | Drag a shortcut, file or folder from the Desktop onto it. Hold it there and the folder springs open |
+| Add | Drag a shortcut, file or folder from the Desktop onto it. Hold it there and the folder springs open, and you can drop it where you want it |
 | Start something | Click it, or right-click > **Open** |
-| Rearrange | Drag it to another spot inside the folder |
+| Rearrange | Drag it to another spot inside the folder. The others slide to make room |
 | Take something out | Drag it to the Desktop, or right-click > **Move to Desktop** |
 | Rename | Click the name at the top (or F2), type, Enter. Esc cancels. Renaming the Desktop icon works too |
 | Rename something inside | Right-click > **Rename**, type under the icon, Enter. Esc cancels. It keeps its place |
-| Remove a folder | Delete it. Its contents come back to the Desktop. A file open in another program follows once it is closed |
+| Remove a folder | Right-click its name or an empty space inside it > **Delete folder**. Its contents go back to the Desktop. If something is open in another program, nothing is deleted and Kento tells you what to close |
+| Delete its Desktop icon instead | Its contents come back to the Desktop. A file open in another program follows once it is closed |
 
 - Only things on the Desktop, or in another Kento folder, are accepted. A folder cannot go inside a folder.
-- The right-click menu inside a folder (Open, Rename, Move to Desktop) is Kento's own. The Desktop's menu is Windows'.
+- The right-click menus inside a folder (Open, Rename, Move to Desktop; Rename folder, Delete folder) are Kento's own. The Desktop's menu is Windows'.
 - Renaming something inside renames the real file in `Kento Folders`. For a shortcut only the shortcut changes, not what it points to. Characters Windows does not allow in names are ignored.
 - A file renamed in File Explorer shows its new name the next time the folder opens, but moves to the end.
 - A name already taken gets a number; nothing is overwritten.
@@ -207,7 +208,7 @@ Notifications from apps and browser websites can appear on the island. The list 
 
 One widget on the Desktop holding a stack, like an iPhone's. Choose what is in it on the island (gear > **Widgets**); with nothing chosen there is no widget.
 
-- It takes whole cells of the Desktop's icon grid, like a folder does. Icons in the way are moved to the nearest free cells, and go back when the widget leaves or is switched off. **Auto arrange icons** must be off.
+- It takes whole cells of the Desktop's icon grid, like a folder does. Icons in the way are moved to the nearest free cells (one dropped there later moves within a few seconds), and go back when the widget leaves or is switched off. **Auto arrange icons** must be off.
 - **Scroll** over it to move through the stack. **Drag** it to move it. Drag the bottom-right corner to resize it (170 to 420 units).
 - **Sticky note:** click to type; click elsewhere or press Esc to finish. Saved in `%LOCALAPPDATA%\Kento\note.txt`.
 - **League table** and **Results** (with Football switched on)**:** the club chosen on the Football tab. Click a page to move to the next competition; Results starts with all of them together.
@@ -253,14 +254,14 @@ What stays is the registration of the folder type, which does nothing without Ke
 
 ## How much it uses
 
-| | Kento 0.3.0 |
+| | Kento 0.4.0 |
 |---|---|
-| Memory of its own (private working set) | 20 MB |
-| Memory including what it shares with other programs (working set) | 75 MB |
-| Processor | 3.2% of one core, 0.4% of the whole processor |
+| Memory of its own (private working set) | 19 MB |
+| Memory including what it shares with other programs (working set) | 59 MB |
+| Processor | 2.0% of one core, 0.25% of the whole processor |
 | Program size | 0.9 MB |
 
-Measured on 28 December 2026 on a Ryzen 3 7320U (8 threads) with Windows 11, over 67 seconds of ordinary use with the island closed, soon after starting. Football, Sites and the widget settings were those of a real user, with Football and Sites on. Memory is the average of 11 readings of Windows' own counters; processor time is what Windows charged to `Kento.exe`. One PC and one run, so take it as a rough size.
+Measured on 31 December 2026 on a Ryzen 3 7320U (8 threads) with Windows 11, over 68 seconds of ordinary use with the island closed, soon after starting. Football, Sites and the widget settings were those of a real user, with Football and Sites on. Memory is the average of 11 readings of Windows' own counters; processor time is what Windows charged to `Kento.exe`. One PC and one run, so take it as a rough size.
 
 ## Privacy
 
