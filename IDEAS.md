@@ -1,6 +1,6 @@
 # Ideas
 
-Kento is stable: bug fixes only. New ideas wait here instead of being built.
+Fixes come first, and a small feature now and then. New ideas wait here before being built.
 
 1. An idea stays here for at least **7 days** before anything is built.
 2. Then ask: *if this breaks in six months, will I want to fix it?* If not, it stays here.

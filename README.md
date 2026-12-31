@@ -68,7 +68,7 @@
 
 Built with plain C++, Win32 and GDI+. No frameworks to install.
 
-**Stable for now: bug fixes only.** Ideas for later wait in [`IDEAS.md`](IDEAS.md).
+**Fixes come first,** and a small feature now and then. Ideas for later wait in [`IDEAS.md`](IDEAS.md).
 
 ## Why I built it
 
