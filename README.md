@@ -4,11 +4,11 @@
 
 <h1 align="center">Kento</h1>
 
-<p align="center"><b>A tiny native cat that lives on your desktop and keeps it tidy.</b></p>
+<p align="center"><b>Phone-style folders for your Windows Desktop, with a cat that keeps you company.</b></p>
 
 <p align="center">
-  A face that watches your pointer and shows how your PC is doing,<br>
-  and phone-style Desktop folders that really hold what you put in them.
+  Drag your shortcuts and files into a folder and they really move in.<br>
+  The Desktop gets tidy, and a small native cat at the top of the screen watches you do it.
 </p>
 
 <p align="center">
@@ -18,6 +18,10 @@
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/C%2B%2B-17-00599C" alt="C++17">
   <img src="https://img.shields.io/badge/UI-Win32%20%2B%20GDI%2B-555555" alt="Win32 and GDI+">
+</p>
+
+<p align="center">
+  <img src="docs/folder.png" width="360" alt="An open Kento folder holding six apps">
 </p>
 
 <p align="center">
@@ -57,8 +61,8 @@
 
 | | |
 |---|---|
-| **Face** | A cat at the top of the screen. Its eyes follow the pointer and change with what the PC is doing. Five faces |
 | **Folders** | Phone-style folders on the Desktop that really hold what you put in them |
+| **Face** | A cat at the top of the screen. Its eyes follow the pointer and change with what the PC is doing. Five faces |
 | **Top bar** | Date, time, network name, RAM, CPU and battery |
 | **Island** | Opens from the face: a file shelf, music controls and settings |
 | **Alerts** | App and website notifications on the island |
@@ -121,10 +125,6 @@ A small crossed mouth means the microphone is off.
 Island text with emoji or other scripts (in notifications, names and so on) is shown in colour with Windows' own fonts.
 
 ## Folders
-
-<p align="center">
-  <img src="docs/folder.png" width="360" alt="An open Kento folder holding six apps">
-</p>
 
 Phone-style folders on the Desktop. What you put in a folder **moves** into it, so there is never a second copy. Kento has to be running for them to open.
 
