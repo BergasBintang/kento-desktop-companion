@@ -21,21 +21,45 @@
 </p>
 
 <p align="center">
-  <img src="docs/folder.png" width="360" alt="An open Kento folder holding six apps">
+  <a href="https://github.com/BergasBintang/kento-desktop-companion/releases/latest"><b>Download</b></a> ·
+  <a href="#see-it">See it</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#privacy">Privacy</a>
 </p>
 
 <p align="center">
-  <img src="docs/demo.gif" width="480" alt="The cat's eyes follow the pointer, it shows hearts when stroked, two shortcuts are dragged into a folder, and the folder opens">
+  <img src="docs/demo.gif" width="800" alt="A tour of Kento: a folder opens, two shortcuts are dragged into it, the icons slide to make room, the folder is deleted and everything returns to the Desktop, the cat shows hearts, three notifications arrive one after another, the island shows Claude Code sessions and settings, and the desktop widget changes pages">
 </p>
 
+<p align="center"><sub>Drawn by Kento's own code on a made-up Desktop, so the names, readings and messages are examples.</sub></p>
+
+## See it
+
+### Folders, like on a phone
+
+Click once and it opens over its icon. Drag things in, move them around and the others slide to make room. **Delete folder** puts everything back on the Desktop.
+
 <p align="center">
-  <img src="docs/overview.png" alt="Kento's bar across the top of the screen, the island open on its settings, and the desktop widget">
+  <img src="docs/folder.png" width="360" alt="An open Kento folder holding five apps">
 </p>
+
+### A bar, an island and a widget
+
+The bar keeps the time and your PC's readings in sight. Hover the cat and the island opens. A sticky note and your internet speed can sit on the Desktop.
+
+<p align="center">
+  <img src="docs/overview.png" alt="Kento's bar across the top of the screen, the island open on its settings, and a sticky note widget">
+</p>
+
+### A face that reacts
+
+It follows your pointer, shows hearts when stroked and falls asleep when you leave. Pick one of [five faces](#the-face).
 
 ---
 
 ## Contents
 
+- [See it](#see-it)
 - [Features](#features)
 - [Why I built it](#why-i-built-it)
 - [Download](#download)
