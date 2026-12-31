@@ -24,7 +24,7 @@ public:
     static const int Durations = 3;
 
     Alerts();                                       // only what arrives from now on is announced
-    bool TakeNews(Alert& news);                     // the newest allowed one since the last call
+    std::vector<Alert> TakeNews();                  // every allowed one since the last call, oldest first
     const std::vector<AlertSource>& Sources() const { return sources; }
 
     void SetIsland(size_t index, bool on);

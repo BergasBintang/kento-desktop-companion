@@ -141,6 +141,7 @@ void Island::Update(const std::vector<Segment>& latest)
 
 void Island::SetOnTop(bool onTop)
 {
+    if (!onTop) PutBack(); // not missed for something going full screen
     SetWindowPos(window, onTop ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     ShowWindow(window, onTop ? SW_SHOWNOACTIVATE : SW_HIDE);
 }
@@ -579,7 +580,7 @@ void Island::Listen()
     if (progress == 0 && !editing && Update::TakeNews(newer)) Announce({ L"update", L"Kento " + newer + L" is ready", L"Open to update, or choose Later" });
     if (Update::RestartReady()) PostMessageW(FindWindowW(L"Kento.Bar", nullptr), WM_CLOSE, 0, 0);
     News goal;
-    if (Football::TakeNews(goal))
+    while (Football::TakeNews(goal))
     {
         if (goal.kind == L"goal") happyUntil = GetTickCount64() + 6000;
         else surprisedUntil = GetTickCount64() + 4000;
@@ -588,18 +589,35 @@ void Island::Listen()
     if (pulse.ReloadIfSaved()) Render();
     if (tab == Tab::Power && progress > 0) { ReadPower(); Render(); } // changes made in Windows itself
     News site;
-    if (pulse.TakeNews(site)) Announce(site);
-    Alert alert;
-    if (alerts.TakeNews(alert))
+    while (pulse.TakeNews(site)) Announce(site);
+    for (const Alert& alert : alerts.TakeNews())
     {
         std::wstring line = alert.message && !alert.body.empty() ? alert.body : L"New on " + alert.name;
         Announce({ L"app", alert.title, line });
     }
+    ShowNext(); // anything held back while the island was busy or hidden
 }
 
 void Island::Announce(const News& news)
 {
-    if (editing) return; // do not interrupt typing
+    queued.push_back(news);
+    if (queued.size() > Held) queued.pop_front();
+    ShowNext();
+}
+
+void Island::PutBack()
+{
+    if (!Noticing()) return;
+    queued.push_front(notice);
+    hasNotice = false;
+}
+
+void Island::ShowNext()
+{
+    // One at a time; none while typing, looking, showing a level or hidden behind something full screen.
+    if (queued.empty() || Noticing() || Levelling() || editing || hovering || !IsWindowVisible(window)) return;
+    const News news = queued.front();
+    queued.pop_front();
     notice = news;
     hasNotice = true;
     levelUntil = 0;
@@ -614,6 +632,7 @@ void Island::Announce(const News& news)
     int lasts = news.kind == L"app" ? alerts.Seconds() * 1000 : news.kind == L"waiting" || news.kind == L"down" || news.kind == L"update" || news.kind == L"goal" || news.kind == L"conceded" ? 8000 : 5000;
     noticeUntil = GetTickCount64() + lasts;
     Wake();
+    Render(); // one following another leaves the island's shape as it was
 }
 
 void Island::ReadPower()
@@ -705,6 +724,7 @@ void Island::Step()
         pointed = overMusic = -1;
         if ((away += dt) > 0.25f) hovering = false;
     }
+    ShowNext(); // straight after the last one, without closing in between
     opening = hovering || Noticing() || Levelling() || editing;
     if (hovering) { hasNotice = false; levelUntil = 0; }
 

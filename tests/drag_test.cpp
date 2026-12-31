@@ -42,6 +42,38 @@ struct IslandTest
 
     bool Is(std::vector<int> order) const { return Tabs::Order() == order; }
 
+    // News arriving together is shown one after another, none lost.
+    void Queue()
+    {
+        ShowWindow(island.window, SW_SHOWNOACTIVATE);
+        island.hovering = false;
+        island.progress = 0;
+        for (const wchar_t* title : { L"one", L"two", L"three" }) island.Announce({ L"app", title, L"" });
+        CHECK(island.notice.title == L"one" && island.queued.size() == 2);
+        island.PutBack();                                // cut short, by a volume key say
+        island.ShowNext();
+        CHECK(island.notice.title == L"one");
+        for (const wchar_t* title : { L"two", L"three" })
+        {
+            island.noticeUntil = 0;
+            island.ShowNext();
+            CHECK(island.notice.title == title);
+        }
+        island.noticeUntil = 0;
+        island.editing = true;                           // typing is not interrupted
+        island.Announce({ L"app", L"four", L"" });
+        CHECK(island.queued.size() == 1 && island.notice.title == L"three");
+        island.editing = false;
+        island.ShowNext();
+        CHECK(island.notice.title == L"four" && island.queued.empty());
+        ShowWindow(island.window, SW_HIDE);              // behind something full screen
+        island.noticeUntil = 0;
+        for (int i = 0; i < 40; i++) island.Announce({ L"app", std::to_wstring(i), L"" });
+        CHECK(island.queued.size() == Island::Held && island.queued.front().title == L"10");
+        island.queued.clear();
+        island.hasNotice = false;
+    }
+
     void Clicks()
     {
         island.Select(Tab::Claude);
@@ -138,6 +170,7 @@ int main()
     Test::Run("dragging a tab", [] { test.Drags(); });
     Test::Run("past a hidden tab", [] { test.HiddenOnes(); });
     Test::Run("a drag that is interrupted", [] { test.Interrupted(); });
+    Test::Run("news arriving together", [] { test.Queue(); });
     Test::End();
     int result = Test::Result("drag");
     fflush(stdout);

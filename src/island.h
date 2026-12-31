@@ -9,6 +9,7 @@
 #include "editor.h"
 #include "folders.h"
 #include "levels.h"
+#include <deque>
 #include <memory>
 #include "system.h"
 #include "watch.h"
@@ -103,6 +104,8 @@ private:
     News notice;
     bool hasNotice = false;
     ULONGLONG noticeUntil = 0;
+    static const size_t Held = 30;      // news kept waiting at most; the oldest go first
+    std::deque<News> queued;            // news not shown yet, oldest first
     int pressed = -1;                   // shelf item under a mouse press
     POINT pressedAt = {};
     long long rules[PowerRuleCount] = {};
@@ -154,7 +157,9 @@ private:
     bool Shown(int i) const;            // false for a tab that was left out
     bool ScrollTabs(POINT at, int wheel);
     void Listen();
-    void Announce(const News& news);
+    void Announce(const News& news);    // shows it, after whatever is already waiting
+    void ShowNext();                    // the next one, once the island is free for it
+    void PutBack();                     // the one showing was cut short: it goes first next time
     void ReadPower();
     bool Noticing() const;
     float WantedHeight() const;

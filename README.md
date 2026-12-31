@@ -196,7 +196,7 @@ Notifications from apps and browser websites can appear on the island. The list 
 | **5 sec** | How long an alert stays: 3, 5 or 8 seconds. |
 
 - Apps are listed once Windows has had a notification from them; websites once one of theirs is stored. Apps with no name on record appear after their next notification.
-- Windows notifications for the app (or browser) must be on. The island stays hidden while something is full screen.
+- Windows notifications for the app (or browser) must be on. The island stays hidden while something is full screen. Alerts that arrive together, or while it is busy or hidden, wait and are shown one after another (the newest 30).
 - It reads the Windows notification store read-only (`alerts.cpp`). That layout is undocumented, so a Windows update could break it; the island then stays quiet.
 - Settings are in `%LOCALAPPDATA%\Kento\alerts.txt`.
 

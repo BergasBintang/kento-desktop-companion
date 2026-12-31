@@ -31,8 +31,9 @@ void Island::ShowLevel(const Level& now)
     // While full screen the island is hidden, so the Windows popup is left alone.
     if (editing || hovering || !IsWindowVisible(window)) return;
     level = now;
-    levelUntil = GetTickCount64() + 1600;
+    PutBack(); // the level takes its place for a moment
     hasNotice = false;
+    levelUntil = GetTickCount64() + 1600;
     SetTimer(window, 4, 15, nullptr);
     KeepPopupAway();
     Wake();

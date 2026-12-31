@@ -147,8 +147,9 @@ size_t Alerts::Find(const std::wstring& app, const std::wstring& site)
     return index;
 }
 
-bool Alerts::TakeNews(Alert& news)
+std::vector<Alert> Alerts::TakeNews()
 {
+    std::vector<Alert> news;
     if (!store)
     {
         wchar_t local[MAX_PATH] = L"";
@@ -158,7 +159,7 @@ bool Alerts::TakeNews(Alert& news)
         {
             sqlite3_close(store);
             store = nullptr;
-            return false;
+            return news;
         }
     }
     // The first pass takes in everything already stored, to fill the list; later ones only what is new.
@@ -166,9 +167,8 @@ bool Alerts::TakeNews(Alert& news)
         "SELECT n.ArrivalTime, h.PrimaryId, n.Payload FROM Notification n JOIN NotificationHandler h "
         "ON h.RecordId = n.HandlerId WHERE n.Type = 'toast' AND n.ArrivalTime > ?1 ORDER BY n.ArrivalTime";
     sqlite3_stmt* row = nullptr;
-    if (sqlite3_prepare_v2(store, query, -1, &row, nullptr) != SQLITE_OK) return false;
+    if (sqlite3_prepare_v2(store, query, -1, &row, nullptr) != SQLITE_OK) return news;
     sqlite3_bind_int64(row, 1, scanned);
-    bool found = false;
     while (sqlite3_step(row) == SQLITE_ROW)
     {
         long long arrived = sqlite3_column_int64(row, 0);
@@ -180,11 +180,10 @@ bool Alerts::TakeNews(Alert& news)
         if (!IsBrowser(app)) site.clear();
         const AlertSource& source = sources[Find(app, site)];
         if (arrived <= seen || !source.island || lines.empty()) continue;
-        news = { source.name, lines[0], lines.size() > 1 ? lines[1] : L"", source.message };
-        found = true;
+        news.push_back({ source.name, lines[0], lines.size() > 1 ? lines[1] : L"", source.message });
     }
     sqlite3_finalize(row);
-    return found;
+    return news;
 }
 
 void Alerts::SetIsland(size_t index, bool on)
