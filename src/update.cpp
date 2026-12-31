@@ -11,7 +11,7 @@
 namespace {
     // A release holds update.txt (what it is), update.sig (proof it is ours) and the zip.
 #ifndef KENTO_UPDATE_BASE
-#define KENTO_UPDATE_BASE L"https://github.com/BergasBintang/kento-desktop-companion/releases/"
+#define KENTO_UPDATE_BASE L"https://github.com/BitPawLab/kento-desktop-companion/releases/"
 #endif
     const std::wstring Base = KENTO_UPDATE_BASE;
 

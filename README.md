@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/BergasBintang/kento-desktop-companion/actions/workflows/build.yml"><img src="https://github.com/BergasBintang/kento-desktop-companion/actions/workflows/build.yml/badge.svg" alt="Build and tests"></a>
-  <a href="https://github.com/BergasBintang/kento-desktop-companion/releases"><img src="https://img.shields.io/github/v/release/BergasBintang/kento-desktop-companion?include_prereleases" alt="Latest release"></a>
+  <a href="https://github.com/BitPawLab/kento-desktop-companion/actions/workflows/build.yml"><img src="https://github.com/BitPawLab/kento-desktop-companion/actions/workflows/build.yml/badge.svg" alt="Build and tests"></a>
+  <a href="https://github.com/BitPawLab/kento-desktop-companion/releases"><img src="https://img.shields.io/github/v/release/BitPawLab/kento-desktop-companion?include_prereleases" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/C%2B%2B-17-00599C" alt="C++17">
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/BergasBintang/kento-desktop-companion/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/BitPawLab/kento-desktop-companion/releases/latest"><b>Download</b></a> ·
   <a href="#see-it">See it</a> ·
   <a href="#features">Features</a> ·
   <a href="#privacy">Privacy</a>
@@ -110,7 +110,7 @@ It all comes from being annoyed. Windows has no top bar. Checking RAM and CPU me
 
 ## Download
 
-Get the zip from the [releases page](https://github.com/BergasBintang/kento-desktop-companion/releases), unpack it to a folder you will keep, and run `bin\Kento.exe`. Its SHA-256 checksum is attached next to it. See the [Code signing policy](#code-signing-policy).
+Get the zip from the [releases page](https://github.com/BitPawLab/kento-desktop-companion/releases), unpack it to a folder you will keep, and run `bin\Kento.exe`. Its SHA-256 checksum is attached next to it. See the [Code signing policy](#code-signing-policy).
 
 The programs are **not code-signed**, so Windows SmartScreen may block the first run. If you trust the download, choose **More info > Run anyway**, or build it yourself as below.
 
@@ -346,7 +346,7 @@ The tests are in `tests\`: `folders_test.cpp`, `update_test.cpp`, `drag_test.cpp
 
 ## Credits
 
-Made by [Bergas Bintang](https://github.com/BergasBintang), with help from Claude (Anthropic).
+Made by [Bergas Bintang](https://github.com/BergasBintang) at [BitPawLab](https://github.com/BitPawLab), with help from Claude (Anthropic).
 
 - Folders follow the design of [Prysm Folder](https://github.com/Peteboii/Prysm-Folder) by Peteboii (MIT)
 - Icon shapes follow [Lucide](https://lucide.dev) (ISC, parts MIT)
